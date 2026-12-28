@@ -466,6 +466,7 @@ let bloomOn=true,frames=0,ft=0,pixelCap=1;
 function hdrSize(){const w=Math.floor(innerWidth*pixelCap),h=Math.floor(innerHeight*pixelCap);
  rtScene.setSize(w,h);rtA.setSize(Math.max(2,w>>2),Math.max(2,h>>2));rtB.setSize(Math.max(2,w>>2),Math.max(2,h>>2));}
 function pass(mat,target){quad.material=mat;ren.setRenderTarget(target);ren.clear();ren.render(quad,quadCam);}
+size();   // بعد ما اتجهزت بافرات الـ HDR نضبط مقاساتها (قبل كده كانت 2×2)
 function renderHDR(){ 
  ren.setRenderTarget(rtScene);ren.render(scene,cam);
  if(bloomOn){
