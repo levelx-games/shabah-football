@@ -312,6 +312,7 @@ wss.on('connection', ws => {
   ws.alive = true; ws.on('pong', () => ws.alive = true); ws.on('error', () => {});
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m) return;
+    if (r && ![...rooms.values()].includes(r)) { r = null; i = undefined; }   // الغرفة اتقفلت: نفضّي الجلسة
     if (m.t === 'create' && !r) {
       if (rooms.size > 200) return err('السيرفر مليان');
       let code; do code = String(crypto.randomInt(100000, 1000000)); while (rooms.has(code));
@@ -326,6 +327,7 @@ wss.on('connection', ws => {
       room.k = [{ x: -28.5, z: 0 }, { x: 28.5, z: 0 }]; room.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 }; phase(room, 'select', 0);
     } else if (m.t === 'leave' && r) {
       r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete([...rooms.entries()].find(([, x]) => x === r)[0]);
+      r = null; i = undefined;   // بعد الخروج لازم نقدر نبدأ غرفة/ماتش فردي على نفس الاتصال
     } else if (m.t === 'join' && !r) {
       const room = rooms.get(String(m.code)); if (!room) return err('الكود غلط أو الغرفة اتقفلت');
       if (room.p[1]) return err('الغرفة كاملة');
