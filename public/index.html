@@ -5,21 +5,42 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#04140c;color:#fff;font-family:Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#04140ce8;z-index:3;text-align:center;overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-inset-bottom))}
+#menu,#start,#diff,#pick{position:fixed;inset:0;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;z-index:3;text-align:center;overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-inset-bottom))}
+#menu{background:#04140ce8}
+#start{display:flex;background:radial-gradient(120% 90% at 50% 30%,#04140c55 0%,#04140cf2 62%,#020a06 100%)}
+#start .ttl{font:900 44px/1 Arial,Tahoma;letter-spacing:2px;color:#fff;direction:ltr;text-shadow:0 6px 24px #000,0 0 30px #ff3b3055}
+#start .ttl i{color:#ff3b30;font-style:normal}
+#start .sub{font-size:14px;opacity:.72;margin-bottom:10px}
+#start .row{display:flex;flex-direction:column;gap:9px;width:min(78vw,420px)}
+#start .row button{display:flex;align-items:center;justify-content:space-between;font:bold 17px Tahoma;padding:14px 18px;border-radius:14px;border:1px solid #ffffff2e;background:linear-gradient(90deg,#0d3a22ee,#0a2a19cc);box-shadow:0 6px 18px #0008}
+#start .row button span.e{opacity:.6;font-size:13px}
+#start .row button:active{transform:scale(.98)}
+#start .ft{font-size:11px;opacity:.5;margin-top:6px}
+#diff .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#diff button{min-width:120px}
+#back{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:6;display:none;width:46px;height:46px;border-radius:50%;padding:0;font:bold 22px Tahoma;background:#000000a6;border:1px solid #ffffff40}
+#pick{padding-top:calc(60px + env(safe-area-inset-top))}
+#pick h2{margin:0;font-size:17px}
+#pick .sub{font-size:12px;opacity:.7}
+#r2{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(238px + env(safe-area-inset-bottom));width:62px;height:40px;border-radius:12px;font:bold 14px Tahoma;background:#0b1a12cc;border:2px solid #ffffff55;color:#fff;z-index:2}
+#r2.on{background:#ffd60a;color:#111;border-color:#fff}
 h1{margin:0;font-size:28px;color:#ff3b30;direction:ltr}
 button,input{font:bold 18px Tahoma;border-radius:12px;border:2px solid #fff6;background:#0d3a22;color:#fff;padding:10px 24px}
 input{text-align:center;width:180px;direction:ltr}
 #top{position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000a;border-radius:10px;padding:5px 14px;direction:ltr;white-space:nowrap;font-size:15px}
 #msg{position:fixed;top:26%;width:100%;text-align:center;font-size:30px;text-shadow:0 2px 8px #000;pointer-events:none}
-#joy,#knob{position:fixed;border-radius:50%;border:2px solid #fff6;left:calc(24px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:120px;height:120px}
-#knob{left:calc(61px + env(safe-area-inset-left));bottom:calc(61px + env(safe-area-inset-bottom));width:46px;height:46px;background:#fff5}
+#joy,#knob{position:fixed;border-radius:50%;border:2px solid #fff6;width:120px;height:120px;left:-999px;top:-999px;pointer-events:none;transition:opacity .12s}
+#knob{width:52px;height:52px;background:#fff6;border-color:#fff9}
 .b{position:fixed;width:68px;height:68px;border-radius:50%;padding:0;font-size:15px;background:#0008;transition:transform .08s}
 .b:active{transform:scale(.94)}
 #st{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:calc(156px + env(safe-area-inset-bottom));height:6px;background:#ffd60a;width:120px}
-#shoot{right:calc(20px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom))}
-#pass{right:calc(98px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom))}
-#tackle{right:calc(98px + env(safe-area-inset-right));bottom:calc(146px + env(safe-area-inset-bottom))}
-#sprint{right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
+.b{position:fixed;border-radius:50%;padding:0;font-family:Tahoma;font-weight:bold;color:#fff;background:#0b1a12cc;border:2px solid #ffffff55;box-shadow:0 4px 14px #0009, inset 0 1px 0 #ffffff22;transition:transform .06s, background .06s}
+.b.on{background:#ffd60a;color:#111;border-color:#fff;transform:scale(.93)}
+#shoot{right:calc(14px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:76px;height:76px;font-size:15px}
+#pass{right:calc(102px + env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:14px}
+#through{right:calc(104px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:12px}
+#sprint{right:calc(18px + env(safe-area-inset-right));bottom:calc(170px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:13px}
+#tackle{right:calc(150px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:12px}
 #clubs{display:none;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px;width:96%;margin-top:4px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
 #clubs.on{display:grid}
 .lg{grid-column:1/-1;text-align:center;font-size:12px;opacity:.7;margin:4px 0 2px}
@@ -36,8 +57,24 @@ input{text-align:center;width:180px;direction:ltr}
 <div id="top">0 - 0</div><div id="msg"></div><div id="joy"></div><div id="knob"></div><div id="st"></div>
 <button class="b" id="shoot">شوط</button><button class="b" id="pass">باس</button>
 <button class="b" id="tackle">تاكل</button><button class="b" id="sprint">جري</button>
+<button class="b" id="through">بينية</button>
+<button id="back">→</button>
+<div id="start">
+ <div class="ttl">SHABAH <i>FOOTBALL</i></div>
+ <div class="sub">كورة على الموبايل، بالعرض</div>
+ <div class="row">
+  <button id="mOnline">العب أونلاين <span class="e">1 ضد 1</span></button>
+  <button id="mAI">العب ضد الكمبيوتر <span class="e">اختر الصعوبة</span></button>
+  <button id="mClubs">اختيار النادي <span class="e">64 نادي</span></button>
+ </div>
+ <div class="ft" id="fav">اختر ناديك المفضل</div>
+</div>
 <div id="menu"><h1>SHABAH FOOTBALL</h1><div id="info">ماتش 1 ضد 1 أونلاين</div>
-<button id="create">اعمل غرفة</button><input id="code" inputmode="numeric" maxlength="6" placeholder="كود الغرفة"><button id="join">ادخل الغرفة</button><div id="clubs"></div></div>
+<button id="create">اعمل غرفة</button><input id="code" inputmode="numeric" maxlength="6" placeholder="كود الغرفة"><button id="join">ادخل الغرفة</button></div>
+<div id="diff"><h2>مستوى الكمبيوتر</h2><div class="row">
+<button data-lvl="0">سهل</button><button data-lvl="1">عادي</button><button data-lvl="2">صعب</button></div></div>
+<div id="pick"><h2 id="pinfo">اختار فريقك</h2><div class="sub" id="psub"></div><div id="clubs"></div></div>
+<button class="b" id="r2">R2</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -49,21 +86,27 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
  ws.onopen=()=>{if(sess)send({t:'rejoin',...sess});else $('info').textContent='متصل. اعمل غرفة أو ادخل بكود'};
  ws.onclose=()=>{$('msg').textContent='بنعيد الاتصال…';setTimeout(connect,1500)};
  ws.onmessage=e=>{const m=JSON.parse(e.data);
-  if(m.t==='joined'){me=m.i;save({code:m.code,token:m.token});$('menu').style.display='flex';$('create').hidden=$('join').hidden=$('code').hidden=true;$('info').innerHTML='كود الغرفة<br><b style="font-size:40px">'+m.code+'</b><br>ابعته لصاحبك واستنى'}
+  if(m.t==='joined'){me=m.i;save({code:m.code,token:m.token});show('menu');$('create').hidden=$('join').hidden=$('code').hidden=true;$('info').innerHTML='كود الغرفة<br><b style="font-size:40px">'+m.code+'</b><br>ابعته لصاحبك واستنى'}
   else if(m.t==='error')$('info').textContent=m.m;
   else if(m.t==='closed'){save(null);home('الغرفة اتقفلت')}
   else{S=m;if(m.cl)applyKits(m.cl);
    const picking=(m.ph==='lobby'||m.ph==='select');
    $('clubs').className=picking?'on':'';
-   if(picking){$('menu').style.display='flex';$('create').hidden=$('join').hidden=$('code').hidden=true;
-    const opp=1-me,oc=m.cl&&m.cl[opp];
-    $('info').innerHTML=(m.ph==='lobby'&&!m.pk[me]?'اختار فريقك':'اختار فريقك')+
-     '<br><small style="opacity:.75">'+(m.pk[opp]&&oc!==null&&oc!==undefined?'صاحبك اختار '+CLUBS[oc][0]:'مستني صاحبك يختار')+'</small>';}
-   if(m.ph!=='lobby'&&m.ph!=='select')$('menu').style.display=m.ph==='end'?'flex':'none';
+   if(picking&&!browse){show('pick');
+    const opp=1-me,oc=m.cl&&m.cl[opp],solo=(m.mode==='solo');
+    $('pinfo').textContent=m.pk[me]?'مستني '+(solo?'الكمبيوتر':'صاحبك')+'…':'اختار فريقك';
+    $('psub').textContent=(m.pk[opp]&&oc!==null&&oc!==undefined)?((solo?'الكمبيوتر اختار ':'صاحبك اختار ')+CLUBS[oc][0]):'لسه محدش اختار';
+    Array.prototype.forEach.call($('clubs').querySelectorAll('.club'),x=>x.classList.toggle('sel',+x.dataset.i===(m.cl[me]==null?-1:m.cl[me])));}
+   if(m.ph!=='lobby'&&m.ph!=='select'&&!browse){show(m.ph==='end'?'menu':'game');
+    if(m.ph==='end'){$('create').hidden=$('join').hidden=$('code').hidden=true}}
    hud(m);sound(m.ev);
    if(m.ev==='goal')excite=1;
    if(m.nh)netHit(m.nh)}}}
-function home(t){S=null;$('menu').style.display='flex';$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent=t;$('msg').textContent=''}
+let scr='start',browse=false,fav=null;
+try{fav=+localStorage.getItem('sfFav')}catch(e){}
+function show(n){scr=n;for(const k of['start','menu','diff','pick'])$(k).style.display=k===n?'flex':'none';$('back').style.display=(n==='start'||n==='game')?'none':'block'}
+function favLabel(){const f=$('fav');if(fav===null||!CLUBS[fav]){f.textContent='اختر ناديك المفضل';return}f.innerHTML='ناديك: <b>'+CLUBS[fav][0]+'</b>'}
+function home(t){S=null;browse=false;show('start');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent=t;$('msg').textContent='';favLabel();if($('again'))$('again').remove()}
 function hud(s){const c=Math.floor(s.time/60)+':'+String(s.time%60).padStart(2,'0');
  $('top').textContent=`🔴 ${s.sc[0]} - ${s.sc[1]} 🔵   ${c}   H${s.h}`;
  let t='';if(!s.on[1-me]&&s.ph!=='lobby')t='صاحبك فصل… مستنيينه';else if(s.ph==='goal')t='جووووول!';else if(s.ph==='half')t='نهاية الشوط الأول';else if(s.ph==='kickoff')t=me?'إنت الأزرق، استعد':'إنت الأحمر، استعد';
@@ -347,29 +390,43 @@ function renderHDR(){
  } else compMat.uniforms.tScene.value=rtScene.texture,compMat.uniforms.tBloom.value=rtA.texture,compMat.uniforms.bloom.value=0;
  pass(compMat,null);
 }
-let jid=null,cid=null,cx=0;
-function stick(e){let x=(e.clientX-84)/55,y=(e.clientY-(innerHeight-84))/55;const l=Math.max(1,Math.hypot(x,y));joy={x:x/l,y:y/l};$('knob').style.transform=`translate(${joy.x*50}px,${joy.y*50}px)`}
-addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;if(e.clientX<innerWidth*.4&&jid===null){jid=e.pointerId;stick(e)}else{cid=e.pointerId;cx=e.clientX}});
+let jid=null,cid=null,cx=0,jox=0,joyy=0;
+function joyShow(x,y){const j=$('joy'),k=$('knob');j.style.left=(x-60)+'px';j.style.top=(y-60)+'px';j.style.opacity=1;k.style.left=(x-26)+'px';k.style.top=(y-26)+'px';k.style.opacity=1}
+function joyHide(){$('joy').style.opacity=0;$('knob').style.opacity=0;$('joy').style.left=$('joy').style.top=$('knob').style.left=$('knob').style.top='-999px'}
+function stick(e){const R=54;let x=(e.clientX-jox)/R,y=(e.clientY-joyy)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+ joy={x,y};$('knob').style.transform=`translate(${x*46}px,${y*46}px)`}
+addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;
+ if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jox=e.clientX;joyy=e.clientY;joyShow(jox,joyy);stick(e)}
+ else if(cid===null){cid=e.pointerId;cx=e.clientX}});
 addEventListener('pointermove',e=>{if(e.pointerId===jid)stick(e);else if(e.pointerId===cid){camOff-=(e.clientX-cx)*.006;cx=e.clientX}});
-for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===jid){jid=null;joy={x:0,y:0};$('knob').style.transform=''}if(e.pointerId===cid)cid=null});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===jid){jid=null;joy={x:0,y:0};$('knob').style.transform='';joyHide()}if(e.pointerId===cid)cid=null});
 // الشوط والباس: قوة الضربة على قد مدة الضغط (نفس الزرار، نفس الشكل)
-for(const a of['shoot','pass']){const el=$(a);let t0=0;
- el.onpointerdown=e=>{t0=performance.now();try{el.setPointerCapture(e.pointerId)}catch(_){}};
- const up=()=>{if(!t0)return;const h=(performance.now()-t0)/1000;t0=0;send({t:'act',a,p:Math.min(1,Math.max(.14,h/.9))})};
+let r2=false;
+for(const a of['shoot','pass','through']){const el=$(a);let t0=0;
+ el.onpointerdown=e=>{t0=performance.now();el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}};
+ const up=()=>{el.classList.remove('on');if(!t0)return;const h=(performance.now()-t0)/1000;t0=0;send({t:'act',a,p:Math.min(1,Math.max(.14,h/.9)),m:r2?1:0})};
  el.onpointerup=up;el.onpointercancel=up;el.onlostpointercapture=up;}
-$('tackle').onpointerdown=()=>send({t:'act',a:'tackle'});
-$('sprint').onpointerdown=e=>{sprint=true;$('sprint').setPointerCapture(e.pointerId)};$('sprint').onpointerup=$('sprint').onpointercancel=$('sprint').onlostpointercapture=()=>sprint=false;
+$('tackle').onpointerdown=()=>{const el=$('tackle');el.classList.add('on');setTimeout(()=>el.classList.remove('on'),140);send({t:'act',a:'tackle'})};
+const sp=$('sprint');
+sp.onpointerdown=e=>{sprint=true;sp.classList.add('on');try{sp.setPointerCapture(e.pointerId)}catch(_){}};
+sp.onpointerup=sp.onpointercancel=sp.onlostpointercapture=()=>{sprint=false;sp.classList.remove('on')};
+const r2b=$('r2');
+r2b.onpointerdown=e=>{r2=true;r2b.classList.add('on');try{r2b.setPointerCapture(e.pointerId)}catch(_){}};
+r2b.onpointerup=r2b.onpointercancel=r2b.onlostpointercapture=()=>{r2=false;r2b.classList.remove('on')};
 (function buildClubs(){const box=$('clubs');let lg=null;
  CLUBS.forEach((c,i)=>{if(c[6]!==lg){lg=c[6];const h=document.createElement('div');h.className='lg';h.textContent=lg;box.appendChild(h)}
   const b=document.createElement('button');b.className='club';b.dataset.i=i;
   b.innerHTML='<img src="'+crestURL(c)+'" alt=""><span>'+c[0]+'</span>';
-  b.onclick=()=>{audio();[...box.querySelectorAll('.club')].forEach(x=>x.classList.remove('sel'));b.classList.add('sel');send({t:'club',c:i})};
+  b.onclick=()=>{audio();Array.prototype.forEach.call(box.querySelectorAll('.club'),x=>x.classList.remove('sel'));b.classList.add('sel');
+   if(browse||!S){fav=i;try{localStorage.setItem('sfFav',i)}catch(e){}favLabel();
+    $('psub').textContent=CLUBS[i][0]+' - '+CLUBS[i][6];return}
+   send({t:'club',c:i})};
   box.appendChild(b)})})();
 const go=m=>{audio();try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}if(ws.readyState!==1)return $('info').textContent='السيرفر لسه بيفتح، استنى ثواني';send(m)};
 $('create').onclick=()=>go({t:'create'});$('join').onclick=()=>/^\d{6}$/.test($('code').value)?go({t:'join',code:$('code').value}):$('info').textContent='اكتب كود من 6 أرقام';
 addEventListener('pointerdown',()=>audio(),{once:true});
 const base=()=>me?-Math.PI/2:Math.PI/2;
-setInterval(()=>{const yaw=base()+camOff,fx=Math.sin(yaw),fz=Math.cos(yaw);send({t:'in',x:-fz*joy.x-fx*joy.y,z:fx*joy.x-fz*joy.y,s:sprint})},33);
+setInterval(()=>{const yaw=base()+camOff,fx=Math.sin(yaw),fz=Math.cos(yaw);send({t:'in',x:-fz*joy.x-fx*joy.y,z:fx*joy.x-fz*joy.y,s:sprint,r2:r2?1:0})},33);
 function move(o,x,z,a,v,dt,k){o.position.x+=(x-o.position.x)*k;o.position.z+=(z-o.position.z)*k;
  const dA=((a-o.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;o.rotation.y+=dA*k;o.dA=dA/Math.max(dt,.001)*k;o.v=v}
 function animate(o,dt){
@@ -416,5 +473,14 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
   else if(ft>34&&pixelCap>0.75){pixelCap=.75;ren.setPixelRatio(.75);size()}
  }
  renderHDR()}
+$('mOnline').onclick=()=>{audio();show('menu');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent='ماتش 1 ضد 1 أونلاين'};
+$('mAI').onclick=()=>{audio();show('diff')};
+$('mClubs').onclick=()=>{audio();browse=true;show('pick');$('clubs').className='on';$('pinfo').textContent='اختار ناديك المفضل';$('psub').textContent='بيتحفظ على الجهاز'};
+Array.prototype.forEach.call($('diff').querySelectorAll('button'),b=>b.onclick=()=>{audio();go({t:'solo',lvl:+b.dataset.lvl})});
+$('back').onclick=()=>{audio();
+ if(S&&ws&&ws.readyState===1){send({t:'leave'});save(null);S=null}
+ if(browse){browse=false;show('start');favLabel();return}
+ show('start')};
+favLabel();show('start');
 connect();requestAnimationFrame(loop);
 </script></body></html>
