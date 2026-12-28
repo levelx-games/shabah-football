@@ -1,0 +1,11 @@
+process.env.PORT=3999;process.env.HALF_SECONDS=6;require('./server');
+const W=require('ws'),assert=require('assert'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const client=()=>new Promise(res=>{const w=new W('ws://localhost:3999');w.got={};w.on('message',d=>{const m=JSON.parse(d);w.got[m.t]=m});w.on('open',()=>res(w))});
+const say=(w,m)=>w.send(JSON.stringify(m));
+(async()=>{const a=await client(),b=await client();say(a,{t:'create'});await wait(100);const code=a.got.joined.code;assert(/^\d{6}$/.test(code));
+say(b,{t:'join',code});await wait(3400);assert.equal(a.got.s.ph,'play');
+say(a,{t:'in',x:1,z:0,s:true});await wait(150);say(a,{t:'act',a:'shoot'});await wait(300);say(a,{t:'in',x:0,z:0});await wait(150);
+assert(a.got.s.b.x!==0,'ball moved');assert.deepStrictEqual(a.got.s.b,b.got.s.b);console.log('sync OK');
+const token=b.got.joined.token;b.close();await wait(300);const t1=a.got.s.time;await wait(1200);assert.equal(a.got.s.time,t1);assert(!a.got.s.on[1]);
+const b2=await client();say(b2,{t:'rejoin',code,token});await wait(300);assert(a.got.s.on[1]&&b2.got.s);console.log('reconnect OK');
+await wait(22000);assert.equal(a.got.s.ph,'end');assert.equal(a.got.s.h,2);console.log('two halves OK, score',a.got.s.sc);process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
