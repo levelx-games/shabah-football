@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>SHABAH FOOTBALL</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#04140c;color:#fff;font-family:Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block}
+html,body{margin:0;height:100%;height:100dvh;width:100%;overflow:hidden;position:fixed;inset:0;background:#04140c;color:#fff;font-family:Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!important}
 #menu,#start,#diff,#pick,#league{position:fixed;inset:0;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;z-index:3;text-align:center;overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-inset-bottom))}
 #menu{background:#04140ce8}
 #start{display:flex;background:radial-gradient(120% 90% at 50% 30%,#04140c55 0%,#04140cf2 62%,#020a06 100%)}
@@ -27,7 +27,7 @@ canvas{display:block}
 .club img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 4px #0008)}
 #pick h2{margin:0;font-size:17px}
 #pick .sub{font-size:12px;opacity:.7}
-#r2{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(238px + env(safe-area-inset-bottom));width:62px;height:40px;border-radius:12px;font:bold 14px Tahoma;background:#0b1a12cc;border:2px solid #ffffff55;color:#fff;z-index:2}
+#r2{position:fixed;right:calc(3vw + env(safe-area-inset-right));bottom:calc(63vh + env(safe-area-inset-bottom));width:clamp(52px,13vw,66px);height:clamp(34px,8vh,42px);border-radius:12px;font:bold 14px Tahoma;background:#0b1a12cc;border:2px solid #ffffff55;color:#fff;z-index:2}
 #r2.on{background:#ffd60a;color:#111;border-color:#fff}
 h1{margin:0;font-size:28px;color:#ff3b30;direction:ltr}
 button,input{font:bold 18px Tahoma;border-radius:12px;border:2px solid #fff6;background:#0d3a22;color:#fff;padding:10px 24px}
@@ -38,14 +38,15 @@ input{text-align:center;width:180px;direction:ltr}
 #knob{width:52px;height:52px;background:#fff6;border-color:#fff9}
 .b{position:fixed;width:68px;height:68px;border-radius:50%;padding:0;font-size:15px;background:#0008;transition:transform .08s}
 .b:active{transform:scale(.94)}
-#st{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:calc(156px + env(safe-area-inset-bottom));height:6px;background:#ffd60a;width:120px}
-.b{position:fixed;border-radius:50%;padding:0;font-family:Tahoma;font-weight:bold;color:#fff;background:#0b1a12cc;border:2px solid #ffffff55;box-shadow:0 4px 14px #0009, inset 0 1px 0 #ffffff22;transition:transform .06s, background .06s}
+#st{position:fixed;left:calc(6vw + env(safe-area-inset-left));bottom:calc(40vh + env(safe-area-inset-bottom));height:6px;background:#ffd60a;width:clamp(80px,16vw,130px);z-index:2}
+.b{position:fixed;border-radius:50%;padding:0;font-family:Tahoma;font-weight:bold;color:#fff;background:#0b1a12cc;border:2px solid #ffffff55;box-shadow:0 4px 14px #0009, inset 0 1px 0 #ffffff22;transition:transform .06s, background .06s;z-index:2}
 .b.on{background:#ffd60a;color:#111;border-color:#fff;transform:scale(.93)}
-#shoot{right:calc(14px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:76px;height:76px;font-size:15px}
-#pass{right:calc(102px + env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:14px}
-#through{right:calc(104px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:12px}
-#sprint{right:calc(18px + env(safe-area-inset-right));bottom:calc(170px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:13px}
-#tackle{right:calc(150px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:12px}
+#shoot,#pass,#through,#sprint,#tackle{--sz:clamp(46px,11.5vh,78px);width:var(--sz);height:var(--sz);font-size:calc(var(--sz)*.2)}
+#shoot{right:calc(3vw + env(safe-area-inset-right));bottom:calc(15vh + env(safe-area-inset-bottom))}
+#pass{right:calc(19vw + env(safe-area-inset-right));bottom:calc(9vh + env(safe-area-inset-bottom))}
+#through{right:calc(20vw + env(safe-area-inset-right));bottom:calc(34vh + env(safe-area-inset-bottom))}
+#sprint{right:calc(4vw + env(safe-area-inset-right));bottom:calc(43vh + env(safe-area-inset-bottom))}
+#tackle{right:calc(33vw + env(safe-area-inset-right));bottom:calc(26vh + env(safe-area-inset-bottom))}
 #clubs{display:none;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px;width:96%;margin-top:4px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
 #clubs.on{display:grid}
 .lg{grid-column:1/-1;text-align:center;font-size:12px;opacity:.7;margin:4px 0 2px}
@@ -57,6 +58,7 @@ input{text-align:center;width:180px;direction:ltr}
 #rot b{font-size:22px}
 #rot span{font-size:15px;opacity:.75}
 @media (orientation:portrait){#rot{display:flex}}
+body.portrait #joy,body.portrait #knob,body.portrait .b,body.portrait #r2,body.portrait #st,body.portrait #top,body.portrait #msg{display:none}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M9.5 19.5h5"/><path d="M2 8a6 6 0 0 1 6-6"/><path d="M2 8l2.5-2.5M2 8l2.5 2.5"/></svg><b>لف الموبايل بالعرض</b><span>اللعبة بتتلاعب بالعرض عشان تشوف الملعب كله</span></div>
 <div id="top">0 - 0</div><div id="msg"></div><div id="joy"></div><div id="knob"></div><div id="st"></div>
@@ -70,7 +72,7 @@ input{text-align:center;width:180px;direction:ltr}
  <div class="row">
   <button id="mOnline">العب أونلاين <span class="e">1 ضد 1</span></button>
   <button id="mAI">العب ضد الكمبيوتر <span class="e">اختر الصعوبة</span></button>
-  <button id="mClubs">اختيار النادي <span class="e">64 نادي</span></button>
+  <button id="mClubs">اختيار النادي <span class="e">دوري وأندية حقيقية</span></button>
  </div>
  <div class="ft" id="fav">اختر ناديك المفضل</div>
 </div>
@@ -128,7 +130,9 @@ const ren=new THREE.WebGLRenderer({antialias:false});
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07101f);scene.fog=new THREE.Fog(0x07101f,50,130);
 const cam=new THREE.PerspectiveCamera(60,1,.1,250);
-function size(){ren.setPixelRatio(Math.min(devicePixelRatio,1.3));ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();try{hdrSize()}catch(e){}}
+function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,1.3));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+ document.body.classList.toggle('portrait',h>w);try{hdrSize()}catch(e){}}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(size,60));
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));size();ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 scene.add(new THREE.HemisphereLight(0xbfd4ff,0x17351f,.75));
 const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(15,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-36,right:36,top:26,bottom:-26});scene.add(sun);
@@ -491,7 +495,9 @@ function buildClubs(filter){const box=$('clubs');box.innerHTML='';let lg=null;
   box.appendChild(b)})}
 const go=m=>{audio();try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}if(ws.readyState!==1)return $('info').textContent='السيرفر لسه بيفتح، استنى ثواني';send(m)};
 $('create').onclick=()=>go({t:'create'});$('join').onclick=()=>/^\d{6}$/.test($('code').value)?go({t:'join',code:$('code').value}):$('info').textContent='اكتب كود من 6 أرقام';
-addEventListener('pointerdown',()=>audio(),{once:true});
+function goFull(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+  if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+addEventListener('pointerdown',()=>{audio();goFull()},{once:true});
 const base=()=>me?-Math.PI/2:Math.PI/2;
 setInterval(()=>{const yaw=base()+camOff,fx=Math.sin(yaw),fz=Math.cos(yaw);send({t:'in',x:-fz*joy.x-fx*joy.y,z:fx*joy.x-fz*joy.y,s:sprint,r2:r2?1:0})},33);
 function move(o,x,z,a,v,dt,k){o.position.x+=(x-o.position.x)*k;o.position.z+=(z-o.position.z)*k;
