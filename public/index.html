@@ -80,6 +80,7 @@ input{text-align:center;width:180px;direction:ltr}
 #rot span{font-size:15px;opacity:.75}
 @media (orientation:portrait){#rot{display:flex}}
 body.portrait #joy,body.portrait #knob,body.portrait .b,body.portrait #r2,body.portrait #st,body.portrait #top,body.portrait #msg{display:none}
+body:not(.ingame) #joy,body:not(.ingame) #knob,body:not(.ingame) .b,body:not(.ingame) #r2,body:not(.ingame) #st,body:not(.ingame) #top{display:none}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M9.5 19.5h5"/><path d="M2 8a6 6 0 0 1 6-6"/><path d="M2 8l2.5-2.5M2 8l2.5 2.5"/></svg><b>لف الموبايل بالعرض</b><span>اللعبة بتتلاعب بالعرض عشان تشوف الملعب كله</span></div>
 <div id="top">0 - 0</div><div id="msg"></div><div id="joy"></div><div id="knob"></div><div id="st"></div>
@@ -135,7 +136,7 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
    if(m.nh)netHit(m.nh)}}}
 let scr='start',browse=false,fav=null;
 try{fav=+localStorage.getItem('sfFav')}catch(e){}
-function show(n){scr=n;for(const k of['start','menu','diff','pick','league','set'])$(k).style.display=k===n?'flex':'none';$('back').style.display=(n==='start'||n==='game')?'none':'block'}
+function show(n){scr=n;document.body.classList.toggle('ingame',n==='game');for(const k of['start','menu','diff','pick','league','set'])$(k).style.display=k===n?'flex':'none';$('back').style.display=(n==='start'||n==='game')?'none':'block'}
 function favLabel(){const f=$('fav'),t=$('favTag');
  if(f){if(fav===null||!CLUBS[fav])f.textContent='اختر ناديك المفضل';else f.innerHTML='ناديك: <b>'+CLUBS[fav][0]+'</b>'}
  if(t)t.textContent=(fav!==null&&CLUBS[fav])?('ناديك المفضل: '+CLUBS[fav][0]):'استمتع باللعبة وحقّق الفوز'}
@@ -470,7 +471,9 @@ startTex.minFilter=THREE.LinearFilter;startTex.magFilter=THREE.LinearFilter;star
 const startMat=new THREE.ShaderMaterial({uniforms:{tImg:{value:startTex},uScale:{value:new THREE.Vector2(1,1)},uExp:{value:.72}},vertexShader:VS,
  fragmentShader:'uniform sampler2D tImg;uniform vec2 uScale;uniform float uExp;varying vec2 vUv;void main(){vec2 uv=(vUv-.5)*uScale+.5;vec3 c=pow(texture2D(tImg,uv).rgb,vec3(2.2))*uExp;c=(c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14);gl_FragColor=vec4(c,1.);}'});
 function startFit(){const vw=innerWidth,vh=innerHeight,sc=Math.max(vw/IMW,vh/IMH),w=IMW*sc,h=IMH*sc,st=$('stage');
- st.style.width=w+'px';st.style.height=h+'px';st.style.left=((vw-w)/2)+'px';st.style.top=((vh-h)/2)+'px';
+ st.style.width=w+'px';st.style.height=h+'px';st.style.left=((vw-w)/2)+'px';
+ const over=vh-h,hidden=-over,bias=hidden>0?Math.min(1,(45*sc)/hidden):.5;
+ st.style.top=(over*bias)+'px';
  const as=vw/vh,ai=IMW/IMH;startMat.uniforms.uScale.value.set(Math.min(1,as/ai),Math.min(1,ai/as));}
 let bloomOn=true,frames=0,ft=0,pixelCap=1;
 function hdrSize(){const w=Math.floor(innerWidth*pixelCap),h=Math.floor(innerHeight*pixelCap);
