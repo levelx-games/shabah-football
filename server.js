@@ -17,7 +17,7 @@ const POST_R = .15;     // نص قطر القايم
 const GOAL_H = 3;       // ارتفاع المرمى
 const GOAL_Z = 4;       // نص عرض المرمى
 const CLUBS = 64;
-const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, in: { x: 0, z: 0, s: false } });
+const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
 function kickoff(r, side) {
   r.p.forEach((p, i) => p && Object.assign(p, { x: i ? 7 : -7, z: 0, a: i ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, v: 0, stun: 0 }));
@@ -32,7 +32,7 @@ function kick(r, p, i, dx, dz, speed, lift, spin) {
   Object.assign(r.b, { vx: dx / l * speed, vz: dz / l * speed, vy: lift, spin: spin || 0, lock: .32, by: i, y: Math.max(r.b.y, R + .02) });
   p.kick = .3; r.ev = 'kick';
 }
-function action(r, i, act, power) {
+function action(r, i, act, power, mod) {
   const p = r.p[i], b = r.b; if (r.phase !== 'play' || p.stun > 0 || p.cd > 0) return;
   const near = Math.hypot(b.x - p.x, b.z - p.z) < 1.9 && b.y < 1.8;
   const fx = Math.sin(p.a), fz = Math.cos(p.a), gx = i ? -30 : 30;
@@ -41,19 +41,30 @@ function action(r, i, act, power) {
     let dx = fx, dz = fz;
     const ax = gx - p.x, az = clamp(p.z + fz * 8, -3.2, 3.2) - p.z, l = Math.hypot(ax, az) || 1;
     if ((ax * fx + az * fz) / l > .5) { dx = ax / l; dz = az / l; }      // مساعدة تصويب ناحية المرمى
-    const speed = 13 + 21 * pw;                                          // 13..34
-    const lift = pw < .32 ? 1.1 + 2.6 * pw                               // ضربة أرضية قوية
+    let speed = 13 + 21 * pw;                                            // 13..34
+    let lift = pw < .32 ? 1.1 + 2.6 * pw                                 // ضربة أرضية قوية
       : 2.2 + 8.8 * ((pw - .32) / .68);                                  // رفعة (تشيب) مع الضغط الطويل
     const lat = p.in.x * fz - p.in.z * fx;                               // الضربة على جنب = لفة
-    const spin = clamp(lat * 2.4 + (dx * fz - dz * fx) * 4, -2.2, 2.2) * (.35 + pw * .65);
-    kick(r, p, i, dx, dz, speed, lift, spin); p.cd = .42;
+    let spin = clamp(lat * 2.4 + (dx * fz - dz * fx) * 4, -2.2, 2.2) * (.35 + pw * .65);
+    if (mod) {                                                           // R2: ضربة مقصوصة (فينيس) - أهدى وأكتر لفة
+      speed *= .76; lift *= .62; spin = clamp(spin * 1.9 + (p.z > 0 ? -.8 : .8), -3, 3); p.cd = .38;
+    }
+    kick(r, p, i, dx, dz, speed, lift, spin); p.cd = mod ? .38 : .42;
   } else if (act === 'pass' && near) {
     const own = r.k[i], kx = own.x - p.x, kz = own.z - p.z, kd = Math.hypot(kx, kz) || 1;
     const toKeeper = (kx * fx + kz * fz) / kd > .6;
     const tx = toKeeper ? own.x : p.x + fx * 14, tz = toKeeper ? own.z : clamp(p.z + fz * 14, -17, 17);
     const d = Math.hypot(tx - p.x, tz - p.z) || 1;
-    const spd = clamp(Math.sqrt(2 * ROLLFR * d) * 1.15, 7, 21);          // الباس على قد المسافة
-    kick(r, p, i, (tx - p.x) / d, (tz - p.z) / d, spd, d > 15 ? 1.5 : .35, 0); p.cd = .3;
+    let spd = clamp(Math.sqrt(2 * ROLLFR * d) * 1.15, 7, 21);            // الباس على قد المسافة
+    let lf = d > 15 ? 1.5 : .35;
+    if (mod) { spd = Math.min(26, spd * 1.3); lf = .15; }                 // R2: باصة مشدودة على الأرض
+    kick(r, p, i, (tx - p.x) / d, (tz - p.z) / d, spd, lf, 0); p.cd = .3;
+  } else if (act === 'through' && near) {                                // بينية: في المسافة قدامه
+    const pw = clamp(Number.isFinite(power) ? power : .55, .1, 1);
+    const d = 15 + 13 * pw;
+    const tx = clamp(p.x + fx * d, -29, 29), tz = clamp(p.z + fz * d, -17, 17);
+    const dd = Math.hypot(tx - p.x, tz - p.z) || 1;
+    kick(r, p, i, (tx - p.x) / dd, (tz - p.z) / dd, 15 + 9 * pw, .55, 0); p.cd = .34;
   } else if (act === 'tackle') {
     p.tk = .4; p.cd = 1.1; const o = r.p[1 - i];
     if (o && Math.hypot(o.x - p.x, o.z - p.z) < 2.2) { o.stun = .8; o.vx *= .3; o.vz *= .3; }
@@ -70,8 +81,70 @@ function hitCylinder(b, cx, cz, rad, top, rest) {
   if (vn < 0) { b.vx -= (1 + rest) * vn * nx; b.vz -= (1 + rest) * vn * nz; }
   return true;
 }
+
+// ---- الكمبيوتر: بيجري ورا الكورة، بيقف بينها وبين مرماه، بيباصي لما يتزنق وبيشوط لما يلاقي زاوية ----
+const AI_LEVELS = [
+  { spd: .58, react: .34, shotR: 13, tackle: .35, err: .45, name: 'easy' },   // سهل: بطيء ورد فعله متأخر
+  { spd: .80, react: .17, shotR: 20, tackle: .95, err: .18, name: 'normal' }, // عادي
+  { spd: .97, react: .08, shotR: 27, tackle: 1.6, err: .06, name: 'hard' }    // صعب: ضغط وسرعة ودقة
+];
+function aiAim(p, ax, az, rate) {
+  const want = Math.atan2(ax, az);
+  const d = ((want - p.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  p.a += clamp(d, -rate * DT, rate * DT);
+  return Math.abs(d);
+}
+function aiThink(r) {
+  const p = r.p[1], o = r.p[0], b = r.b;
+  if (!p || !o || p.stun > 0) return;
+  const L = AI_LEVELS[(r.ai && r.ai.level) | 0] || AI_LEVELS[1];
+  const GX = -30, OGX = 30;                       // مرمى الخصم / مرمانا
+  const bd = Math.hypot(b.x - p.x, b.z - p.z), od = Math.hypot(b.x - o.x, b.z - o.z);
+  const gdx = GX - b.x, gdz = -b.z, gl = Math.hypot(gdx, gdz) || 1;
+  p.aiT = (p.aiT || 0) - DT;
+  if (p.aiT <= 0) {                               // إعادة تقييم كل فترة (رد الفعل حسب الصعوبة)
+    p.aiT = L.react;
+    const mine = b.by === 1 || (b.lock <= 0 && bd < 2.2) || od > bd * 1.05;
+    p.aiMine = mine;
+    if (mine) {                                   // الكورة معايا: أقف وراها في اتجاه المرمى وأجري
+      p.aiTx = b.x - gdx / gl * .85; p.aiTz = b.z - gdz / gl * .85;
+    } else {                                      // الكورة مع الخصم: بينها وبين مرمانا
+      const ux = OGX - b.x, uz = -b.z, ul = Math.hypot(ux, uz) || 1;
+      p.aiTx = b.x + ux / ul * 1.7; p.aiTz = b.z + uz / ul * 1.7;
+      if (b.x < -2 && bd < od * 1.25) { p.aiTx = b.x - gdx / gl * .85; p.aiTz = b.z - gdz / gl * .85; } // ضغط عالي
+    }
+    if (b.by === 1) { p.aiTx = GX; p.aiTz = clamp(b.z * .4, -3, 3); }   // معايا الكورة: اتجاه المرمى
+  }
+  // ---- الحركة ----
+  let dx = (p.aiTx === undefined ? b.x : p.aiTx) - p.x, dz = (p.aiTz === undefined ? b.z : p.aiTz) - p.z;
+  let dl = Math.hypot(dx, dz);
+  if (dl < .35) { dx = 0; dz = 0; dl = 0; }
+  const sprint = dl > 4.5 && p.st > 18;
+  const mag = L.spd * (p.aiMine ? 1 : .96);
+  p.in = { x: dl ? dx / dl * mag : 0, z: dl ? dz / dl * mag : 0, s: sprint };
+  // ---- القرارات ----
+  const goalAim = () => aiAim(p, GX - p.x, clamp(-b.z * .35, -3, 3) - p.z, 10);
+  const distGoal = Math.hypot(GX - p.x, -p.z);
+  if (bd < 1.55 && b.y < 1.7 && b.lock <= 0) {
+    const aligned = goalAim() < .35;
+    if (aligned && distGoal < L.shotR && p.cd <= 0) {
+      const pw = clamp(.42 + distGoal / 60 + (Math.random() - .5) * L.err, .3, .95);
+      action(r, 1, 'shoot', pw);
+      return;
+    }
+    const blocked = Math.hypot(o.x - p.x, o.z - p.z) < 3 && (o.x - p.x) * gdx + (o.z - p.z) * gdz > 0;
+    if (blocked && p.cd <= 0 && Math.random() < L.tackle * .5) {         // يتزنق: يباصي بعيد عن الخصم
+      const side = (o.z > p.z) ? -1 : 1;
+      aiAim(p, gdx / gl, gdz / gl + side * 1.1, 14);
+      action(r, 1, 'pass', .5);
+      return;
+    }
+  }
+  if (!p.aiMine && b.by === 0 && Math.hypot(o.x - p.x, o.z - p.z) < 1.9 && p.cd <= 0 && Math.random() < L.tackle * .35) action(r, 1, 'tackle');
+}
+
 function step(r) {
-  if (r.p.some(p => !p || !p.ws)) return;            // الماتش يقف لو لاعب فصل
+  if (r.p.some(p => !p || (!p.ws && !p.ai))) return;   // الماتش يقف لو لاعب فصل (الكمبيوتر مش محتاج اتصال)
   if (r.phase === 'end') return;
   if (r.phase === 'lobby' || r.phase === 'select') {           // الماتش مايبدأش غير لما الاتنين يختاروا فريقهم
     if (r.p[0] && r.p[1] && r.p[0].picked && r.p[1].picked) { kickoff(r, 0); phase(r, 'kickoff', 3); }
@@ -85,6 +158,7 @@ function step(r) {
     else { r.phase = 'play'; r.ev = 'whistle'; }
     return;
   }
+  if (r.ai) aiThink(r);
   if ((r.time -= DT) <= 0) { r.time = 0; r.ev = 'whistle'; return r.half === 1 ? phase(r, 'half', 5) : phase(r, 'end', 0); }
   const b = r.b;
 
@@ -115,9 +189,18 @@ function step(r) {
     p.v = Math.hypot(p.vx, p.vz);
     // مراوغة: الكورة تفضل قدام رجلك وتاخد من سرعتك
     const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz);
-    if (b.lock <= 0 && p.stun <= 0 && b.y < 1.3 && d < 1.25) {
-      const tx = p.x + Math.sin(p.a) * .78, tz = p.z + Math.cos(p.a) * .78;
-      b.vx = (tx - b.x) * 10 + p.vx * 1.15; b.vz = (tz - b.z) * 10 + p.vz * 1.15; b.by = i; b.spin *= .5;
+    const push = p.r2 ? 1.5 : (p.in.s ? 1.02 : .78);                     // R2 مع الجري: الكورة أبعد قدامه
+    if (b.lock <= 0 && p.stun <= 0 && b.y < 1.3 && d < (p.r2 ? 1.95 : 1.3)) {
+      const tx = p.x + Math.sin(p.a) * push, tz = p.z + Math.cos(p.a) * push;
+      const g = p.r2 ? 7.5 : 10.5;
+      b.vx = (tx - b.x) * g + p.vx * (p.r2 ? 1.4 : 1.12); b.vz = (tz - b.z) * g + p.vz * (p.r2 ? 1.4 : 1.12);
+      b.by = i; b.spin *= .5; p.touch = .12;
+    } else if (b.lock <= 0 && p.stun <= 0 && b.by !== i && b.y < 1.7 && d < 2.05) {
+      const sp = Math.hypot(b.vx, b.vz);
+      if (sp > 6) {                                                       // لمسة أولى: يهدّي الكورة بدل ما ترتد منه
+        b.vx = b.vx * .32 + Math.sin(p.a) * 1.5; b.vz = b.vz * .32 + Math.cos(p.a) * 1.5;
+        b.vy *= .25; b.y = Math.min(b.y, R + .05); b.by = i; p.touch = .18;
+      }
     }
   });
 
@@ -205,8 +288,8 @@ function ballStep(r, inGoal) {
   }
 }
 const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev,
-  on: r.p.map(p => !!(p && p.ws)), cl: r.p.map(p => p ? p.club : null), pk: r.p.map(p => !!(p && p.picked)), b: r.b, k: r.k, nh: r.nh || null,
-  p: r.p.map(p => p && { x: p.x, z: p.z, a: p.a, v: p.v, st: p.st, kick: p.kick > 0, tk: p.tk > 0, stun: p.stun > 0 }) });
+  on: r.p.map(p => !!(p && (p.ws || p.ai))), mode: r.solo ? 'solo' : 'online', lvl: r.ai ? r.ai.level : -1, cl: r.p.map(p => p ? p.club : null), pk: r.p.map(p => !!(p && p.picked)), b: r.b, k: r.k, nh: r.nh || null,
+  p: r.p.map(p => p && { x: p.x, z: p.z, a: p.a, v: p.v, st: p.st, kick: p.kick > 0, tk: p.tk > 0, stun: p.stun > 0, tch: p.touch > 0 }) });
 
 let n = 0;
 setInterval(() => {
@@ -214,7 +297,7 @@ setInterval(() => {
   for (const [code, r] of rooms) {
     step(r);
     if (n % 2 === 0 || r.ev || r.nh) { const m = state(r); r.p.forEach(p => p && send(p.ws, m)); r.ev = null; r.nh = null; }
-    if (r.p.some(p => p && !p.ws && Date.now() - p.lost > 60000)) { r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete(code); }
+    if (r.p.some(p => p && !p.ws && !p.ai && Date.now() - p.lost > 60000)) { r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete(code); }
   }
 }, 1000 * DT);
 
@@ -230,6 +313,15 @@ wss.on('connection', ws => {
       let code; do code = String(crypto.randomInt(100000, 1000000)); while (rooms.has(code));
       const room = { p: [newPlayer(), null], score: [0, 0], half: 1, time: HALF }; rooms.set(code, room); join(room, 0, code);
       room.k = [{ x: -28.5, z: 0 }, { x: 28.5, z: 0 }]; room.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 }; phase(room, 'lobby', 0);
+    } else if (m.t === 'solo' && !r) {
+      let code; do code = String(crypto.randomInt(100000, 1000000)); while (rooms.has(code));
+      const lvl = Math.max(0, Math.min(2, m.lvl | 0));
+      const room = { p: [newPlayer(), newPlayer()], score: [0, 0], half: 1, time: HALF, ai: { level: lvl }, solo: true };
+      room.p[1].ai = true; room.p[1].level = lvl; room.p[1].in = { x: 0, z: 0, s: false };
+      rooms.set(code, room); join(room, 0, code);
+      room.k = [{ x: -28.5, z: 0 }, { x: 28.5, z: 0 }]; room.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 }; phase(room, 'select', 0);
+    } else if (m.t === 'leave' && r) {
+      r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete([...rooms.entries()].find(([, x]) => x === r)[0]);
     } else if (m.t === 'join' && !r) {
       const room = rooms.get(String(m.code)); if (!room) return err('الكود غلط أو الغرفة اتقفلت');
       if (room.p[1]) return err('الغرفة كاملة');
@@ -239,9 +331,13 @@ wss.on('connection', ws => {
       if (idx < 0) return send(ws, { t: 'closed' }); join(room, idx, String(m.code));
     } else if (r && m.t === 'club') {
       r.p[i].club = Math.max(0, Math.min(CLUBS - 1, m.c | 0)); r.p[i].picked = true;
+      if (r.ai && r.p[1] && !r.p[1].picked) {           // الكمبيوتر بيختار فريقه لوحده (مش نفس فريقك)
+        let c = Math.floor(Math.random() * CLUBS); if (c === r.p[i].club) c = (c + 1 + Math.floor(Math.random() * 7)) % CLUBS;
+        r.p[1].club = c; r.p[1].picked = true;
+      }
       if (r.p[0] && r.p[1] && r.p[0].picked && r.p[1].picked) { kickoff(r, 0); phase(r, 'kickoff', 3); }
-    } else if (r && m.t === 'in') r.p[i].in = { x: num(m.x), z: num(m.z), s: !!m.s };
-    else if (r && m.t === 'act') action(r, i, m.a, m.p);
+    } else if (r && m.t === 'in') { r.p[i].in = { x: num(m.x), z: num(m.z), s: !!m.s }; r.p[i].r2 = m.r2 ? 1 : 0; }
+    else if (r && m.t === 'act') action(r, i, m.a, m.p, m.m);
   });
   ws.on('close', () => { if (r && r.p[i].ws === ws) Object.assign(r.p[i], { ws: null, lost: Date.now(), in: { x: 0, z: 0, s: false }, vx: 0, vz: 0 }); });
 });
