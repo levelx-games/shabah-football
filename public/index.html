@@ -384,7 +384,7 @@ function animate(o,dt){
  o.lean+=(lean-o.lean)*Math.min(1,dt*6);o.rotation.z=o.lean;
  o.rotation.x*=Math.max(0,1-dt*8);
 }
-let last=0,look=new THREE.Vector3(),clock=0;
+let last=0,look=new THREE.Vector3(0,1.1,0),camGoal=new THREE.Vector3(0,17,25.5),lookGoal=new THREE.Vector3(0,1.1,0),clock=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;clock+=dt;const k=1-Math.exp(-18*dt);
  crowdU.uTime.value=clock;excite*=Math.exp(-dt*.45);crowdU.uExcite.value=excite;
  netUpdate(dt);
@@ -402,9 +402,13 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
    if(q.hold>0){P.armL.rotation.x=-2.4;P.armR.rotation.x=-2.4;P.foreL.rotation.x=-.9;P.foreR.rotation.x=-.9}
   });
   const b=S.b,ox=ball.position.x,oz=ball.position.z;ball.position.x+=(b.x-ox)*k;ball.position.y+=(b.y-ball.position.y)*k;ball.position.z+=(b.z-oz)*k;ball.rotation.z-=(ball.position.x-ox)/.35;ball.rotation.x+=(ball.position.z-oz)/.35}
- const m=pl[me].position,yaw=base()+camOff;camOff*=cid===null?Math.exp(-.6*dt):1;ring.position.set(m.x,.03,m.z);
- cam.position.lerp(new THREE.Vector3(m.x-Math.sin(yaw)*11,7,m.z-Math.cos(yaw)*11),k*.5);
- look.lerp(new THREE.Vector3((m.x*2+ball.position.x)/3+Math.sin(yaw)*4,.8,(m.z*2+ball.position.z)/3+Math.cos(yaw)*4),k*.5);cam.lookAt(look);
+ const m=pl[me].position;camOff*=cid===null?Math.exp(-.6*dt):1;ring.position.set(m.x,.03,m.z);
+ // كاميرا برودكاست: من فوق خط التماس، بتلف ورا الكورة وتزوّم جوه الصندوق
+ const bx=ball.position.x,bz=ball.position.z;
+ const tx=Math.max(-16,Math.min(16,bx*.65+m.x*.35)),tz=Math.max(-7,Math.min(7,bz*.35));
+ const near=Math.max(0,1-Math.min(1,Math.abs(30-Math.abs(bx))/14));
+ camGoal.set(tx,17-4.2*near,25.5-tz*.25);lookGoal.set(tx*.92,1.1,tz*.6);
+ cam.position.lerp(camGoal,1-Math.exp(-3.2*dt));look.lerp(lookGoal,1-Math.exp(-4.6*dt));cam.lookAt(look);
  ft=ft*.9+dt*1000*.1;frames++;
  if(frames>90){frames=0;
   if(ft>26&&bloomOn){bloomOn=false;compMat.uniforms.bloom.value=0}          // البلوم أول حاجة تتنازل عنها
