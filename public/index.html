@@ -20,6 +20,12 @@ input{text-align:center;width:180px;direction:ltr}
 #pass{right:calc(98px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom))}
 #tackle{right:calc(98px + env(safe-area-inset-right));bottom:calc(146px + env(safe-area-inset-bottom))}
 #sprint{right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
+#clubs{display:none;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px;width:92%;margin-top:6px}
+#clubs.on{display:grid}
+.lg{grid-column:1/-1;text-align:center;font-size:12px;opacity:.7;margin:4px 0 2px}
+.club{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font:bold 11px Tahoma;border-radius:10px;background:#0a2a19;border:2px solid #ffffff22}
+.club img{width:34px;height:38px}
+.club.sel{border-color:#ffd60a;background:#123c26}
 #rot{display:none;position:fixed;inset:0;z-index:99;background:#04140c;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;padding:24px}
 #rot svg{width:74px;height:74px;opacity:.9}
 #rot b{font-size:22px}
@@ -31,7 +37,7 @@ input{text-align:center;width:180px;direction:ltr}
 <button class="b" id="shoot">شوط</button><button class="b" id="pass">باس</button>
 <button class="b" id="tackle">تاكل</button><button class="b" id="sprint">جري</button>
 <div id="menu"><h1>SHABAH FOOTBALL</h1><div id="info">ماتش 1 ضد 1 أونلاين</div>
-<button id="create">اعمل غرفة</button><input id="code" inputmode="numeric" maxlength="6" placeholder="كود الغرفة"><button id="join">ادخل الغرفة</button></div>
+<button id="create">اعمل غرفة</button><input id="code" inputmode="numeric" maxlength="6" placeholder="كود الغرفة"><button id="join">ادخل الغرفة</button><div id="clubs"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -46,7 +52,15 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
   if(m.t==='joined'){me=m.i;save({code:m.code,token:m.token});$('menu').style.display='flex';$('create').hidden=$('join').hidden=$('code').hidden=true;$('info').innerHTML='كود الغرفة<br><b style="font-size:40px">'+m.code+'</b><br>ابعته لصاحبك واستنى'}
   else if(m.t==='error')$('info').textContent=m.m;
   else if(m.t==='closed'){save(null);home('الغرفة اتقفلت')}
-  else{S=m;if(m.ph!=='lobby')$('menu').style.display=m.ph==='end'?'flex':'none';hud(m);sound(m.ev);
+  else{S=m;if(m.cl)applyKits(m.cl);
+   const picking=(m.ph==='lobby'||m.ph==='select');
+   $('clubs').className=picking?'on':'';
+   if(picking){$('menu').style.display='flex';$('create').hidden=$('join').hidden=$('code').hidden=true;
+    const opp=1-me,oc=m.cl&&m.cl[opp];
+    $('info').innerHTML=(m.ph==='lobby'&&!m.pk[me]?'اختار فريقك':'اختار فريقك')+
+     '<br><small style="opacity:.75">'+(m.pk[opp]&&oc!==null&&oc!==undefined?'صاحبك اختار '+CLUBS[oc][0]:'مستني صاحبك يختار')+'</small>';}
+   if(m.ph!=='lobby'&&m.ph!=='select')$('menu').style.display=m.ph==='end'?'flex':'none';
+   hud(m);sound(m.ev);
    if(m.ev==='goal')excite=1;
    if(m.nh)netHit(m.nh)}}}
 function home(t){S=null;$('menu').style.display='flex';$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent=t;$('msg').textContent=''}
@@ -181,10 +195,82 @@ function mergeParts(parts){
  scene.add(ib,ih);
 })();
 
+// ---- الأندية: أطقم + شعارات مرسومة (مش صور محمية) ----
+const CLUBS=[
+ // الدوري المصري
+ ['الزمالك',0xf7f7f7,0xffffff,'ZSC',0x111111,0,'الدوري المصري'],
+ ['الأهلي',0xd21f2c,0xffffff,'AHL',0xffffff,1,'الدوري المصري'],
+ ['بيراميدز',0x1b4fa0,0xffffff,'PYR',0xffffff,3,'الدوري المصري'],
+ ['الإسماعيلي',0xf2c200,0x123c8c,'ISM',0x111111,2,'الدوري المصري'],
+ // إنجلترا
+ ['مانشستر يونايتد',0xda020e,0xffffff,'MUN',0xffffff,0,'الدوري الإنجليزي'],
+ ['مانشستر سيتي',0x6cabdd,0xffffff,'MCI',0x111111,0,'الدوري الإنجليزي'],
+ ['ليفربول',0xc8102e,0xc8102e,'LIV',0xffffff,0,'الدوري الإنجليزي'],
+ ['أرسنال',0xef0107,0xffffff,'ARS',0xffffff,3,'الدوري الإنجليزي'],
+ ['تشيلسي',0x034694,0x034694,'CHE',0xffffff,0,'الدوري الإنجليزي'],
+ ['توتنهام',0xffffff,0x0b1b3a,'TOT',0x0b1b3a,0,'الدوري الإنجليزي'],
+ // إيطاليا
+ ['يوفنتوس',0xf0f0f0,0x111111,'JUV',0x111111,1,'الدوري الإيطالي'],
+ ['ميلان',0x9b1b1b,0xffffff,'ACM',0xffffff,1,'الدوري الإيطالي'],
+ ['إنتر',0x0b1b6b,0x111111,'INT',0xffffff,1,'الدوري الإيطالي'],
+ ['نابولي',0x12a0d7,0xffffff,'NAP',0xffffff,0,'الدوري الإيطالي'],
+ ['روما',0x8e1f2f,0xe8a33d,'ROM',0xffffff,4,'الدوري الإيطالي'],
+ // ألمانيا
+ ['بايرن ميونخ',0xdc052d,0xdc052d,'BAY',0xffffff,0,'الدوري الألماني'],
+ ['دورتموند',0xfde100,0x111111,'BVB',0x111111,2,'الدوري الألماني'],
+ ['لايبزيغ',0xdd0741,0xffffff,'RBL',0xffffff,0,'الدوري الألماني'],
+ ['باير ليفركوزن',0xe32221,0x111111,'B04',0xffffff,2,'الدوري الألماني'],
+ // فرنسا
+ ['باريس سان جيرمان',0x0b1b3a,0xda291c,'PSG',0xffffff,3,'الدوري الفرنسي'],
+ ['مارسيليا',0x2faee0,0xffffff,'OM',0xffffff,0,'الدوري الفرنسي'],
+ ['ليون',0xffffff,0x1b3f8b,'OL',0x1b3f8b,0,'الدوري الفرنسي'],
+ ['موناكو',0xe63329,0xffffff,'ASM',0xffffff,2,'الدوري الفرنسي'],
+ // إسبانيا
+ ['ريال مدريد',0xf5f5f5,0xf5f5f5,'RMA',0x111111,0,'الدوري الإسباني'],
+ ['برشلونة',0x004d98,0xa50044,'FCB',0xffffff,1,'الدوري الإسباني'],
+ ['أتلتيكو مدريد',0xcb3524,0x1b3f8b,'ATM',0xffffff,1,'الدوري الإسباني']];
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+function crestCanvas(cl){
+ const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ const fill=hex(cl[1]),line=hex(cl[4]),pat=cl[5]||0;
+ const shape=()=>{g.beginPath();g.moveTo(64,5);g.lineTo(119,23);g.lineTo(112,74);g.quadraticCurveTo(104,113,64,123);g.quadraticCurveTo(24,113,16,74);g.lineTo(9,23);g.closePath()};
+ shape();g.fillStyle=fill;g.fill();
+ g.save();shape();g.clip();
+ g.globalAlpha=.9;g.fillStyle=line;
+ if(pat===1){for(let i=0;i<5;i+=2)g.fillRect(14+i*22,0,11,128)}          // خطوط رأسية
+ else if(pat===2){g.fillRect(64,0,64,128)}                                // نصين
+ else if(pat===3){g.beginPath();g.moveTo(0,110);g.lineTo(70,0);g.lineTo(100,0);g.lineTo(30,128);g.closePath();g.fill()}  // وشاح
+ else if(pat===4){g.fillRect(0,58,128,16)}                                // حزام
+ g.globalAlpha=1;g.restore();
+ shape();g.lineWidth=7;g.strokeStyle=line;g.stroke();
+ g.fillStyle=line;g.fillRect(22,52,84,13);
+ g.font='bold 32px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(cl[3],64,35);
+ return c}
+const crestURL=c=>crestCanvas(c).toDataURL();
+const crestTexCache={};
+function crestTex(cl){const k=cl[3];if(crestTexCache[k])return crestTexCache[k];const t=new THREE.CanvasTexture(crestCanvas(cl));crestTexCache[k]=t;return t}
+const isLight=n=>((n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11)>150;
+function setKit(g,cl,away){
+ const shirt=away?0x141414:cl[1], shorts=away?0xf0f0f0:cl[2];
+ g.kit.shirt.forEach(m=>m.material.color.setHex(shirt));
+ g.kit.shorts.forEach(m=>m.material.color.setHex(shorts));
+ g.kit.socks.forEach(m=>m.material.color.setHex(shirt));
+ g.kit.crest.material.map=crestTex(cl);g.kit.crest.material.needsUpdate=true;
+ g.kit.num.material.map=numTex(g.num,isLight(shirt)?'#111':'#fff');g.kit.num.material.needsUpdate=true;
+}
+let lastCl=[null,null];
+function applyKits(cl){
+ if(cl[0]===lastCl[0]&&cl[1]===lastCl[1])return;
+ lastCl=cl.slice();
+ const c0=CLUBS[cl[0]??0],c1=CLUBS[cl[1]??0];
+ const d=Math.abs((c0[1]>>16&255)-(c1[1]>>16&255))+Math.abs((c0[1]>>8&255)-(c1[1]>>8&255))+Math.abs((c0[1]&255)-(c1[1]&255));
+ const away1=(cl[0]===cl[1])||d<70;                      // نفس الفريق أو ألوان قريبة = طقم بديل
+ setKit(pl[0],c0,false);setKit(pl[1],c1,away1);
+}
 // ---- لاعبين بحجم حقيقي ومفاصل وكيت وأرقام ----
-function numTex(n){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
- g.clearRect(0,0,128,128);g.fillStyle='#fff';g.font='bold 86px Tahoma';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),64,74);
- g.fillStyle='rgba(255,255,255,.85)';g.fillRect(34,16,60,10);const t=new THREE.CanvasTexture(c);t.needsUpdate=true;return t}
+function numTex(n,col){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ g.clearRect(0,0,128,128);g.fillStyle=col||'#fff';g.font='bold 86px Tahoma';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),64,74);
+ g.fillStyle=col||'#fff';g.globalAlpha=.85;g.fillRect(34,16,60,10);g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.needsUpdate=true;return t}
 function limb(par,x,y,len,rad,c,rad2){const j=new THREE.Group();j.position.set(x,y,0);par.add(j);
  const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad2||rad,len,6),L(c));m.position.y=-len/2;m.castShadow=true;j.add(m);return j}
 function human(shirt,shorts,num){
@@ -195,7 +281,7 @@ function human(shirt,shorts,num){
  const torso=new THREE.Group();torso.position.y=.10;pelvis.add(torso);
  const chest=new THREE.Mesh(new THREE.CylinderGeometry(.255,.215,.50,8),L(shirt));chest.position.y=.26;chest.castShadow=true;torso.add(chest);
  const shoulders=new THREE.Mesh(new THREE.SphereGeometry(.20,8,5,0,6.3,0,1.6),L(shirt));shoulders.position.y=.50;shoulders.scale.set(1.25,.6,.9);torso.add(shoulders);
- const back=new THREE.Mesh(new THREE.PlaneGeometry(.30,.30),new THREE.MeshBasicMaterial({map:numTex(num),transparent:true}));
+ const back=new THREE.Mesh(new THREE.PlaneGeometry(.30,.30),new THREE.MeshBasicMaterial({map:numTex(num,'#fff'),transparent:true}));
  back.position.set(0,.30,-.235);back.rotation.y=Math.PI;torso.add(back);
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.10,6),L(skin));neck.position.y=.60;torso.add(neck);
  const head=new THREE.Group();head.position.y=.72;torso.add(head);
@@ -209,6 +295,10 @@ function human(shirt,shorts,num){
  const shinL=limb(thighL,0,-.42,.40,.062,sock),shinR=limb(thighR,0,-.42,.40,.062,sock);
  const bootL=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.20),L(0x101010));bootL.position.set(0,-.42,.045);shinL.add(bootL);
  const bootR=bootL.clone();bootR.position.set(0,-.42,.045);shinR.add(bootR);
+ const crest=new THREE.Mesh(new THREE.PlaneGeometry(.13,.155),new THREE.MeshBasicMaterial({transparent:true}));
+ crest.position.set(.075,.34,.215);torso.add(crest);
+ g.num=num;
+ g.kit={shirt:[chest,shoulders],shorts:[sh,thighL.children[0],thighR.children[0]],socks:[shinL.children[0],shinR.children[0]],crest,num:back};
  g.parts={pelvis,torso,head,armL,armR,foreL,foreR,thighL,thighR,shinL,shinR};
  g.ph=0;g.prevA=0;g.lean=0;return g}
 const pl=[human(0xd62828,0xf2f2f2,9),human(0x1d5fd1,0x0b1b3a,10)],gk=[human(0xff8c42,0x1a1a1a,1),human(0x2ec4b6,0x111111,1)];
@@ -227,6 +317,12 @@ for(const a of['shoot','pass']){const el=$(a);let t0=0;
  el.onpointerup=up;el.onpointercancel=up;el.onlostpointercapture=up;}
 $('tackle').onpointerdown=()=>send({t:'act',a:'tackle'});
 $('sprint').onpointerdown=e=>{sprint=true;$('sprint').setPointerCapture(e.pointerId)};$('sprint').onpointerup=$('sprint').onpointercancel=$('sprint').onlostpointercapture=()=>sprint=false;
+(function buildClubs(){const box=$('clubs');let lg=null;
+ CLUBS.forEach((c,i)=>{if(c[6]!==lg){lg=c[6];const h=document.createElement('div');h.className='lg';h.textContent=lg;box.appendChild(h)}
+  const b=document.createElement('button');b.className='club';b.dataset.i=i;
+  b.innerHTML='<img src="'+crestURL(c)+'" alt=""><span>'+c[0]+'</span>';
+  b.onclick=()=>{audio();[...box.querySelectorAll('.club')].forEach(x=>x.classList.remove('sel'));b.classList.add('sel');send({t:'club',c:i})};
+  box.appendChild(b)})})();
 const go=m=>{audio();try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}if(ws.readyState!==1)return $('info').textContent='السيرفر لسه بيفتح، استنى ثواني';send(m)};
 $('create').onclick=()=>go({t:'create'});$('join').onclick=()=>/^\d{6}$/.test($('code').value)?go({t:'join',code:$('code').value}):$('info').textContent='اكتب كود من 6 أرقام';
 addEventListener('pointerdown',()=>audio(),{once:true});
