@@ -156,7 +156,7 @@ const ren=new THREE.WebGLRenderer({antialias:false});
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07101f);scene.fog=new THREE.Fog(0x07101f,50,130);
 const cam=new THREE.PerspectiveCamera(60,1,.1,250);
-function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,Math.max(.5,720/h)));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
  document.body.classList.toggle('portrait',h>w);try{hdrSize()}catch(e){}try{startFit()}catch(e){}}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(size,60));
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));size();ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -476,7 +476,7 @@ function startFit(){const vw=innerWidth,vh=innerHeight,sc=Math.max(vw/IMW,vh/IMH
  st.style.top=(over*bias)+'px';
  const as=vw/vh,ai=IMW/IMH;startMat.uniforms.uScale.value.set(Math.min(1,as/ai),Math.min(1,ai/as));}
 let bloomOn=true,frames=0,ft=0,pixelCap=1;
-function hdrSize(){const w=Math.floor(innerWidth*pixelCap),h=Math.floor(innerHeight*pixelCap);
+function hdrSize(){const v=new THREE.Vector2();ren.getDrawingBufferSize(v);const w=Math.max(2,Math.round(v.x)),h=Math.max(2,Math.round(v.y));
  rtScene.setSize(w,h);rtA.setSize(Math.max(2,w>>2),Math.max(2,h>>2));rtB.setSize(Math.max(2,w>>2),Math.max(2,h>>2));}
 function pass(mat,target){quad.material=mat;ren.setRenderTarget(target);ren.clear();ren.render(quad,quadCam);}
 size();   // بعد ما اتجهزت بافرات الـ HDR نضبط مقاساتها (قبل كده كانت 2×2)
@@ -602,7 +602,7 @@ function animate(o,dt){
   else{P.thighR.rotation.x=-.55*(1-k);P.shinR.rotation.x=-.35*(1-k);P.torso.rotation.x-=.06*(1-k)}}
 }
 let last=0,look=new THREE.Vector3(0,1.1,0),camGoal=new THREE.Vector3(0,17,25.5),lookGoal=new THREE.Vector3(0,1.1,0),clock=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;clock+=dt;const k=1-Math.exp(-18*dt);
+function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=Math.min(.05,(t-last)/1000);last=t;clock+=dt;const k=1-Math.exp(-18*dt);
  crowdU.uTime.value=clock;excite*=Math.exp(-dt*.45);crowdU.uExcite.value=excite;crowdU.uBall.value.copy(ball.position);
  netUpdate(dt);adCan.offset.x=(adCan.offset.x+dt*.055)%1;
  if(S){S.p.forEach((p,i)=>{pl[i].visible=!!p;if(!p)return;const o=pl[i];move(o,p.x,p.z,p.a,p.v,dt,k);
@@ -630,11 +630,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
  else{camGoal.set(tx,17-4.2*near,25.5-tz*.25);lookGoal.set(tx*.92,1.1,tz*.6);}
  cam.position.lerp(camGoal,1-Math.exp(-3.2*dt));look.lerp(lookGoal,1-Math.exp(-4.6*dt));cam.lookAt(look);
  ft=ft*.9+dt*1000*.1;frames++;
- if(frames>90){frames=0;
-  // الجودة ما تنزلش: الدقة ثابتة والـ HDR شغال دايماً. البلوم بس هو اللي يتقفل لو الجهاز تعب
-  if(ft>30&&bloomOn){bloomOn=false;compMat.uniforms.bloom.value=0}
-  else if(ft<20&&!bloomOn){bloomOn=true;compMat.uniforms.bloom.value=.9}
- }
+ // جودة ثابتة: 720p و40 فريم، والـ HDR والبلوم شغالين دايماً (مفيش تبديل تلقائي)
  renderHDR()}
 // ---- إعدادات ----
 let SET={snd:1,q:1,sens:1};
