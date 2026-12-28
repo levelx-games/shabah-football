@@ -7,23 +7,24 @@ html,body{margin:0;height:100%;height:100dvh;width:100%;overflow:hidden;position
 canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!important}
 #menu,#start,#diff,#pick,#league{position:fixed;inset:0;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;z-index:3;text-align:center;overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-inset-bottom))}
 #menu{background:#04140ce8}
-#start{display:flex;background:radial-gradient(120% 90% at 50% 30%,#04140c55 0%,#04140cf2 62%,#020a06 100%)}
-#start .ttl{font:900 44px/1 Arial,Tahoma;letter-spacing:2px;color:#fff;direction:ltr;text-shadow:0 6px 24px #000,0 0 30px #ff3b3055}
+#start{display:flex;gap:clamp(3px,1.2vh,10px);background:radial-gradient(120% 90% at 50% 30%,#04140c55 0%,#04140cf2 62%,#020a06 100%)}
+#start .ttl{font:900 clamp(22px,6.4vh,46px)/1.02 Arial,Tahoma;letter-spacing:2px;color:#fff;direction:ltr;text-shadow:0 6px 24px #000,0 0 30px #ff3b3055}
 #start .ttl i{color:#ff3b30;font-style:normal}
-#start .sub{font-size:14px;opacity:.72;margin-bottom:10px}
-#start .row{display:flex;flex-direction:column;gap:9px;width:min(78vw,420px)}
-#start .row button{display:flex;align-items:center;justify-content:space-between;font:bold 17px Tahoma;padding:14px 18px;border-radius:14px;border:1px solid #ffffff2e;background:linear-gradient(90deg,#0d3a22ee,#0a2a19cc);box-shadow:0 6px 18px #0008}
+#start .sub{font-size:clamp(10px,2.6vh,14px);opacity:.72;margin-bottom:clamp(2px,1.4vh,10px)}
+#start .row{display:flex;flex-direction:column;gap:clamp(5px,1.6vh,10px);width:min(78vw,420px)}
+#start .row button{display:flex;align-items:center;justify-content:space-between;font:bold clamp(13px,2.4vh,17px) Tahoma;padding:clamp(8px,2.2vh,14px) 18px;border-radius:14px;border:1px solid #ffffff2e;background:linear-gradient(90deg,#0d3a22ee,#0a2a19cc);box-shadow:0 6px 18px #0008}
 #start .row button span.e{opacity:.6;font-size:13px}
 #start .row button:active{transform:scale(.98)}
-#start .ft{font-size:11px;opacity:.5;margin-top:6px}
+#start .ft{font-size:clamp(9px,2vh,11px);opacity:.5;margin-top:clamp(2px,1vh,6px)}
 #diff .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #diff button{min-width:120px}
 #back{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:6;display:none;width:46px;height:46px;border-radius:50%;padding:0;font:bold 22px Tahoma;background:#000000a6;border:1px solid #ffffff40}
 #pick{padding-top:calc(60px + env(safe-area-inset-top))}
 #league{padding-top:calc(60px + env(safe-area-inset-top));background:#04140ce8}
-#league .lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,660px)}
-#league button{display:flex;align-items:center;gap:10px;padding:10px 12px;font:bold 14px Tahoma;border-radius:14px;background:linear-gradient(180deg,#0d3a22ee,#0a2a19cc);border:1px solid #ffffff2e}
-#league button img{width:44px;height:44px;object-fit:contain}
+#league .lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1.6vh,10px);width:min(92vw,660px)}
+@media (max-height:430px){#pick{padding-top:calc(52px + env(safe-area-inset-top))}#pick h2,#league h2{font-size:14px}#pick .sub{display:none}#clubs{max-height:60vh}}
+#league button{display:flex;align-items:center;gap:8px;padding:clamp(6px,1.4vh,10px) 10px;font:bold clamp(11px,2.2vh,14px) Tahoma;border-radius:14px;background:linear-gradient(180deg,#0d3a22ee,#0a2a19cc);border:1px solid #ffffff2e}
+#league button img{width:clamp(26px,6vh,44px);height:clamp(26px,6vh,44px);object-fit:contain}
 .club img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 4px #0008)}
 #pick h2{margin:0;font-size:17px}
 #pick .sub{font-size:12px;opacity:.7}
