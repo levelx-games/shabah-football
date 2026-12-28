@@ -73,6 +73,7 @@ function hitCylinder(b, cx, cz, rad, top, rest) {
 function step(r) {
   if (r.p.some(p => !p || !p.ws)) return;            // الماتش يقف لو لاعب فصل
   if (r.phase === 'end') return;
+  if (r.phase === 'lobby' || r.phase === 'select') return;   // الماتش مايبدأش غير لما الاتنين يختاروا فريقهم
   if (r.phase === 'goal') { ballStep(r, true); return; }      // الكورة تكمّل للشبكة
   if (r.phase !== 'play') {
     if ((r.wait -= DT) > 0) return;
