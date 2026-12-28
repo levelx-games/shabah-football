@@ -16,7 +16,8 @@ const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار ا
 const POST_R = .15;     // نص قطر القايم
 const GOAL_H = 3;       // ارتفاع المرمى
 const GOAL_Z = 4;       // نص عرض المرمى
-const newPlayer = () => ({ token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, in: { x: 0, z: 0, s: false } });
+const CLUBS = 64;
+const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, in: { x: 0, z: 0, s: false } });
 
 function kickoff(r, side) {
   r.p.forEach((p, i) => p && Object.assign(p, { x: i ? 7 : -7, z: 0, a: i ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, v: 0, stun: 0 }));
@@ -200,7 +201,7 @@ function ballStep(r, inGoal) {
   }
 }
 const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev,
-  on: r.p.map(p => !!(p && p.ws)), b: r.b, k: r.k, nh: r.nh || null,
+  on: r.p.map(p => !!(p && p.ws)), cl: r.p.map(p => p ? p.club : null), pk: r.p.map(p => !!(p && p.picked)), b: r.b, k: r.k, nh: r.nh || null,
   p: r.p.map(p => p && { x: p.x, z: p.z, a: p.a, v: p.v, st: p.st, kick: p.kick > 0, tk: p.tk > 0, stun: p.stun > 0 }) });
 
 let n = 0;
@@ -228,10 +229,13 @@ wss.on('connection', ws => {
     } else if (m.t === 'join' && !r) {
       const room = rooms.get(String(m.code)); if (!room) return err('الكود غلط أو الغرفة اتقفلت');
       if (room.p[1]) return err('الغرفة كاملة');
-      room.p[1] = newPlayer(); join(room, 1, String(m.code)); kickoff(room, 0); phase(room, 'kickoff', 3);
+      room.p[1] = newPlayer(); join(room, 1, String(m.code)); phase(room, 'select', 0);
     } else if (m.t === 'rejoin' && !r) {
       const room = rooms.get(String(m.code)), idx = room ? room.p.findIndex(p => p && p.token === m.token) : -1;
       if (idx < 0) return send(ws, { t: 'closed' }); join(room, idx, String(m.code));
+    } else if (r && m.t === 'club') {
+      r.p[i].club = Math.max(0, Math.min(CLUBS - 1, m.c | 0)); r.p[i].picked = true;
+      if (r.p[0] && r.p[1] && r.p[0].picked && r.p[1].picked) { kickoff(r, 0); phase(r, 'kickoff', 3); }
     } else if (r && m.t === 'in') r.p[i].in = { x: num(m.x), z: num(m.z), s: !!m.s };
     else if (r && m.t === 'act') action(r, i, m.a, m.p);
   });
