@@ -150,7 +150,11 @@ function step(r) {
     if (r.p[0] && r.p[1] && r.p[0].picked && r.p[1].picked) { kickoff(r, 0); phase(r, 'kickoff', 3); }
     return;
   }
-  if (r.phase === 'goal') { ballStep(r, true); return; }      // الكورة تكمّل للشبكة
+  if (r.phase === 'goal') {                                    // الكورة تكمّل للشبكة، وبعد 3 ثواني نبدأ من النص
+    ballStep(r, true);
+    if ((r.wait -= DT) <= 0) { kickoff(r, r.next); phase(r, 'kickoff', 1.5); r.ev = 'whistle'; }
+    return;
+  }
   if (r.phase !== 'play') {
     if ((r.wait -= DT) > 0) return;
     if (r.phase === 'half') { r.half = 2; r.time = HALF; kickoff(r, 1); phase(r, 'kickoff', 2); }
