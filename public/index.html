@@ -90,7 +90,7 @@ body.portrait #joy,body.portrait #knob,body.portrait .b,body.portrait #r2,body.p
   <button id="mClubs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><path d="M8 4l1.5 3 3-.8V10l-2.5 1.5L11 15l-3 1.5V20"/><path d="M8 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"/></svg><span class="lb">اختيار الفريق</span><span class="ch">›</span></button>
   <button id="mSet"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg><span class="lb">الإعدادات</span><span class="ch">›</span></button>
  </div>
- <div class="tag">استمتع باللعبة وحقّق الفوز</div>
+ <div class="tag"><span id="favTag">استمتع باللعبة وحقّق الفوز</span></div>
 </div>
 <div id="set"><h2>الإعدادات</h2>
  <div class="srow"><span>الصوت</span><div class="opts" data-k="snd"><button data-v="1">شغال</button><button data-v="0">مقفول</button></div></div>
@@ -134,7 +134,9 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
 let scr='start',browse=false,fav=null;
 try{fav=+localStorage.getItem('sfFav')}catch(e){}
 function show(n){scr=n;for(const k of['start','menu','diff','pick','league','set'])$(k).style.display=k===n?'flex':'none';$('back').style.display=(n==='start'||n==='game')?'none':'block'}
-function favLabel(){const f=$('fav');if(fav===null||!CLUBS[fav]){f.textContent='اختر ناديك المفضل';return}f.innerHTML='ناديك: <b>'+CLUBS[fav][0]+'</b>'}
+function favLabel(){const f=$('fav'),t=$('favTag');
+ if(f){if(fav===null||!CLUBS[fav])f.textContent='اختر ناديك المفضل';else f.innerHTML='ناديك: <b>'+CLUBS[fav][0]+'</b>'}
+ if(t)t.textContent=(fav!==null&&CLUBS[fav])?('ناديك المفضل: '+CLUBS[fav][0]):'استمتع باللعبة وحقّق الفوز'}
 function home(t){S=null;browse=false;show('start');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent=t;$('msg').textContent='';favLabel();if($('again'))$('again').remove()}
 function hud(s){const c=Math.floor(s.time/60)+':'+String(s.time%60).padStart(2,'0');
  $('top').textContent=`🔴 ${s.sc[0]} - ${s.sc[1]} 🔵   ${c}   H${s.h}`;
