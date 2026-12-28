@@ -7,7 +7,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFini
 const send = (ws, m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 
 // ---- فيزياء الكورة ----
-const R = .35;          // نص قطر الكورة
+const R = .11;          // نص قطر الكورة الحقيقية (22 سم)
 const G = 22;           // الجاذبية
 const AIR = .16;        // مقاومة الهوا (لكل ثانية)
 const ROLLFR = 2.6;     // احتكاك التدحرج على النجيلة
