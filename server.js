@@ -5,39 +5,74 @@ const server = http.createServer(app), wss = new WebSocketServer({ server, maxPa
 const HALF = +process.env.HALF_SECONDS || 120, DT = 1 / 60, rooms = new Map();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFinite(v) ? clamp(v, -1, 1) : 0;
 const send = (ws, m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
-const newPlayer = () => ({ token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, in: { x: 0, z: 0, s: false } });
+
+// ---- فيزياء الكورة ----
+const R = .35;          // نص قطر الكورة
+const G = 22;           // الجاذبية
+const AIR = .16;        // مقاومة الهوا (لكل ثانية)
+const ROLLFR = 2.6;     // احتكاك التدحرج على النجيلة
+const REST = .52;       // ارتداد الأرض
+const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار الكورة
+const POST_R = .15;     // نص قطر القايم
+const GOAL_H = 3;       // ارتفاع المرمى
+const GOAL_Z = 4;       // نص عرض المرمى
+const newPlayer = () => ({ token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, in: { x: 0, z: 0, s: false } });
 
 function kickoff(r, side) {
-  r.p.forEach((p, i) => p && Object.assign(p, { x: i ? 7 : -7, z: 0, a: i ? -Math.PI / 2 : Math.PI / 2, stun: 0 }));
-  if (side !== undefined) r.p[side].x = side ? 1.6 : -1.6;
+  r.p.forEach((p, i) => p && Object.assign(p, { x: i ? 7 : -7, z: 0, a: i ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, v: 0, stun: 0 }));
+  if (side !== undefined) { r.p[side].x = side ? 1.6 : -1.6; r.p[side].vx = 0; r.p[side].vz = 0; }
   r.k = [{ x: -28.5, z: 0, hold: 0 }, { x: 28.5, z: 0, hold: 0 }];
-  r.b = { x: 0, y: .35, z: 0, vx: 0, vy: 0, vz: 0, lock: 0, by: -1 };
+  r.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 };
 }
 function phase(r, ph, t) { r.phase = ph; r.wait = t; }
-function kick(r, p, i, dx, dz, pow, up) {
-  const l = Math.hypot(dx, dz) || 1; Object.assign(r.b, { vx: dx / l * pow, vz: dz / l * pow, vy: up, lock: .3, by: i });
+// ضربة: السرعة من قوة الشوت، واللفة من الضربة على جنب الكورة
+function kick(r, p, i, dx, dz, speed, lift, spin) {
+  const l = Math.hypot(dx, dz) || 1;
+  Object.assign(r.b, { vx: dx / l * speed, vz: dz / l * speed, vy: lift, spin: spin || 0, lock: .32, by: i, y: Math.max(r.b.y, R + .02) });
   p.kick = .3; r.ev = 'kick';
 }
-function action(r, i, act) {
+function action(r, i, act, power) {
   const p = r.p[i], b = r.b; if (r.phase !== 'play' || p.stun > 0 || p.cd > 0) return;
-  const near = Math.hypot(b.x - p.x, b.z - p.z) < 1.7 && b.y < 1.6, fx = Math.sin(p.a), fz = Math.cos(p.a), gx = i ? -30 : 30;
+  const near = Math.hypot(b.x - p.x, b.z - p.z) < 1.9 && b.y < 1.8;
+  const fx = Math.sin(p.a), fz = Math.cos(p.a), gx = i ? -30 : 30;
   if (act === 'shoot' && near) {
-    let dx = fx, dz = fz; const ax = gx - p.x, az = clamp(p.z + fz * 8, -3.5, 3.5) - p.z, l = Math.hypot(ax, az);
-    if ((ax * fx + az * fz) / l > .5) { dx = ax / l; dz = az / l; }   // مساعدة تصويب ناحية المرمى
-    kick(r, p, i, dx, dz, 24, 4.5); p.cd = .5;
+    const pw = clamp(Number.isFinite(power) ? power : .55, .1, 1);      // قوة من مدة الضغط
+    let dx = fx, dz = fz;
+    const ax = gx - p.x, az = clamp(p.z + fz * 8, -3.2, 3.2) - p.z, l = Math.hypot(ax, az) || 1;
+    if ((ax * fx + az * fz) / l > .5) { dx = ax / l; dz = az / l; }      // مساعدة تصويب ناحية المرمى
+    const speed = 13 + 21 * pw;                                          // 13..34
+    const lift = pw < .32 ? 1.1 + 2.6 * pw                               // ضربة أرضية قوية
+      : 2.2 + 8.8 * ((pw - .32) / .68);                                  // رفعة (تشيب) مع الضغط الطويل
+    const lat = p.in.x * fz - p.in.z * fx;                               // الضربة على جنب = لفة
+    const spin = clamp(lat * 2.4 + (dx * fz - dz * fx) * 4, -2.2, 2.2) * (.35 + pw * .65);
+    kick(r, p, i, dx, dz, speed, lift, spin); p.cd = .42;
   } else if (act === 'pass' && near) {
-    const own = r.k[i], ax = own.x - p.x, az = own.z - p.z, l = Math.hypot(ax, az);
-    if ((ax * fx + az * fz) / l > .6) kick(r, p, i, ax, az, clamp(l, 10, 20), 0); else kick(r, p, i, fx, fz, 13, 0);
-    p.cd = .35;
+    const own = r.k[i], kx = own.x - p.x, kz = own.z - p.z, kd = Math.hypot(kx, kz) || 1;
+    const toKeeper = (kx * fx + kz * fz) / kd > .6;
+    const tx = toKeeper ? own.x : p.x + fx * 14, tz = toKeeper ? own.z : clamp(p.z + fz * 14, -17, 17);
+    const d = Math.hypot(tx - p.x, tz - p.z) || 1;
+    const spd = clamp(Math.sqrt(2 * ROLLFR * d) * 1.15, 7, 21);          // الباس على قد المسافة
+    kick(r, p, i, (tx - p.x) / d, (tz - p.z) / d, spd, d > 15 ? 1.5 : .35, 0); p.cd = .3;
   } else if (act === 'tackle') {
     p.tk = .4; p.cd = 1.1; const o = r.p[1 - i];
-    if (Math.hypot(o.x - p.x, o.z - p.z) < 2.2) o.stun = .8;
-    if (Math.hypot(b.x - p.x, b.z - p.z) < 2.4) kick(r, p, i, fx, fz, 9, 1);
+    if (o && Math.hypot(o.x - p.x, o.z - p.z) < 2.2) { o.stun = .8; o.vx *= .3; o.vz *= .3; }
+    if (Math.hypot(b.x - p.x, b.z - p.z) < 2.4) kick(r, p, i, fx, fz, 9, .8, 0);
   }
+}
+// تصادم كورة مع أسطوانة (قايم/حارس)
+function hitCylinder(b, cx, cz, rad, top, rest) {
+  const dx = b.x - cx, dz = b.z - cz, d = Math.hypot(dx, dz), min = R + rad;
+  if (d >= min || b.y > top || d === 0) return false;
+  const nx = dx / d, nz = dz / d;
+  b.x = cx + nx * min; b.z = cz + nz * min;
+  const vn = b.vx * nx + b.vz * nz;
+  if (vn < 0) { b.vx -= (1 + rest) * vn * nx; b.vz -= (1 + rest) * vn * nz; }
+  return true;
 }
 function step(r) {
   if (r.p.some(p => !p || !p.ws)) return;            // الماتش يقف لو لاعب فصل
   if (r.phase === 'end') return;
+  if (r.phase === 'goal') { ballStep(r, true); return; }      // الكورة تكمّل للشبكة
   if (r.phase !== 'play') {
     if ((r.wait -= DT) > 0) return;
     if (r.phase === 'half') { r.half = 2; r.time = HALF; kickoff(r, 1); phase(r, 'kickoff', 2); }
@@ -47,25 +82,45 @@ function step(r) {
   }
   if ((r.time -= DT) <= 0) { r.time = 0; r.ev = 'whistle'; return r.half === 1 ? phase(r, 'half', 5) : phase(r, 'end', 0); }
   const b = r.b;
+
+  // ---- اللاعبين: تعجيل وتباطؤ وعزم ودوران متأخر ----
   r.p.forEach((p, i) => {
     p.cd -= DT; p.kick -= DT; p.tk -= DT; p.stun -= DT;
     let { x, z, s } = p.in; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-    const sprint = s && p.st > 1 && l > .1; p.st = clamp(p.st + (sprint ? -22 : 11) * DT, 0, 100);
-    let sp = sprint ? 10 : 6.5; if (p.stun > 0) sp = 0;
-    if (l > .1 && sp) p.a = Math.atan2(x, z);
-    p.x = clamp(p.x + x * sp * DT + (p.tk > 0 ? Math.sin(p.a) * 8 * DT : 0), -30, 30);
-    p.z = clamp(p.z + z * sp * DT + (p.tk > 0 ? Math.cos(p.a) * 8 * DT : 0), -18, 18);
-    p.v = l > .1 ? sp * Math.min(1, l) : 0;
-    const d = Math.hypot(b.x - p.x, b.z - p.z);
-    if (b.lock <= 0 && p.stun <= 0 && b.y < 1 && d < 1.1) {   // مراوغة: الكورة تفضل قدام رجلك
-      const tx = p.x + Math.sin(p.a) * .8, tz = p.z + Math.cos(p.a) * .8;
-      b.vx = (tx - b.x) * 12 + x * sp; b.vz = (tz - b.z) * 12 + z * sp; b.by = i;
+    const sprint = s && p.st > 1 && l > .15;
+    p.st = clamp(p.st + (sprint ? -19 : 12) * DT, 0, 100);
+    const maxSp = p.stun > 0 ? 0 : (sprint ? 9.6 : 6.3);
+    const accel = p.stun > 0 ? 0 : (sprint ? 14 : 24);          // الجري أسرع بس أقل تحكم
+    const dvx = x * maxSp, dvz = z * maxSp;
+    let ax = dvx - p.vx, az = dvz - p.vz; const am = Math.hypot(ax, az), maxDv = accel * DT;
+    if (am > maxDv && am > 0) { ax = ax / am * maxDv; az = az / am * maxDv; }
+    p.vx += ax; p.vz += az;
+    if (l < .1) {                                                // العزم: مفيش وقوف فجائي
+      const sp = Math.hypot(p.vx, p.vz), ns = Math.max(0, sp - 13 * DT);
+      if (sp > 0) { p.vx *= ns / sp; p.vz *= ns / sp; }
+    }
+    if (l > .1) {                                                // دوران متأخر
+      const target = Math.atan2(x, z), rate = (sprint ? 5 : 8.5) * (p.tk > 0 ? .3 : 1);
+      const d = ((target - p.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      p.a += clamp(d, -rate * DT, rate * DT);
+    }
+    let mx = p.vx * DT, mz = p.vz * DT;
+    if (p.tk > 0) { mx += Math.sin(p.a) * 7 * DT; mz += Math.cos(p.a) * 7 * DT; }
+    p.x = clamp(p.x + mx, -30, 30); p.z = clamp(p.z + mz, -18, 18);
+    p.v = Math.hypot(p.vx, p.vz);
+    // مراوغة: الكورة تفضل قدام رجلك وتاخد من سرعتك
+    const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz);
+    if (b.lock <= 0 && p.stun <= 0 && b.y < 1.3 && d < 1.25) {
+      const tx = p.x + Math.sin(p.a) * .78, tz = p.z + Math.cos(p.a) * .78;
+      b.vx = (tx - b.x) * 10 + p.vx * 1.15; b.vz = (tz - b.z) * 10 + p.vz * 1.15; b.by = i; b.spin *= .5;
     }
   });
+
+  // ---- الحراس ----
   r.k.forEach((k, i) => {
     const side = i ? 1 : -1;
     if (k.hold > 0) {
-      b.x = k.x - side * .7; b.z = k.z; b.y = 1.1; b.vx = b.vy = b.vz = 0;
+      b.x = k.x - side * .7; b.z = k.z; b.y = 1.1; b.vx = b.vy = b.vz = 0; b.spin = 0;
       if ((k.hold -= DT) <= 0) { const p = r.p[i], dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz) || 1;
         Object.assign(b, { vx: dx / l * 15, vz: dz / l * 15, vy: 6, lock: .5 }); r.ev = 'kick'; }
       return;
@@ -75,20 +130,77 @@ function step(r) {
     k.z += clamp(tz - k.z, -6.2 * DT, 6.2 * DT);
     const tx = side * (Math.abs(b.x - side * 30) < 8 && Math.abs(b.z) < 6 ? 27.5 : 28.8);
     k.x += clamp(tx - k.x, -4 * DT, 4 * DT);
-    if (b.lock <= 0 && Math.hypot(b.x - k.x, b.z - k.z) < 1.3 && b.y < 2.4) { k.hold = 1.2; r.ev = 'kick'; }
+    // الحارس يصد الكورة (مش بتمر منه)
+    if (b.lock <= 0 && hitCylinder(b, k.x, k.z, .55, 2.5, .55)) {
+      b.vx += side * 2.5; b.vy = Math.max(b.vy, 1.5);
+      if (Math.hypot(b.vx, b.vz) < 9 && Math.hypot(b.x - k.x, b.z - k.z) < 1.2) k.hold = 1.2;   // مسكها
+      r.ev = 'kick';
+    }
   });
   if (r.k.some(k => k.hold > 0)) { b.lock -= DT; return; }
-  b.lock -= DT; b.vy -= 18 * DT; b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
-  if (b.y < .35) { b.y = .35; b.vy = Math.abs(b.vy) > 2 ? -b.vy * .55 : 0; }
-  const f = 1 - (b.y < .4 ? .9 : .15) * DT; b.vx *= f; b.vz *= f;
-  if (Math.abs(b.z) > 18) { b.z = Math.sign(b.z) * 18; b.vz *= -.7; }
-  if (Math.abs(b.x) > 30) {
-    if (Math.abs(b.z) < 4 && b.y < 3) { const who = b.x > 0 ? 0 : 1; r.score[who]++; r.next = 1 - who; r.ev = 'goal'; phase(r, 'goal', 3); }
-    else { b.x = Math.sign(b.x) * 30; b.vx *= -.7; }
+
+  ballStep(r, false);
+}
+
+// فيزياء الكورة لوحدها (بتشتغل كمان بعد الجون لحد ما الكورة تهدى في الشبكة)
+const GOAL_D = 1.25;
+function ballStep(r, inGoal) {
+  const b = r.b;
+  b.lock -= DT;
+  b.vy -= G * DT;
+  const drag = 1 - AIR * DT; b.vx *= drag; b.vz *= drag; b.vy *= 1 - AIR * .5 * DT;
+  if (b.spin) {
+    const sp = Math.hypot(b.vx, b.vz);
+    if (b.y > R + .05 && sp > 1) {                     // اللفة تلف الكورة في الهوا
+      const nx = -b.vz / sp, nz = b.vx / sp;
+      b.vx += nx * b.spin * sp * CURVE * DT; b.vz += nz * b.spin * sp * CURVE * DT;
+    }
+    b.spin *= 1 - (b.y > R + .05 ? .7 : 4) * DT;
+    if (Math.abs(b.spin) < .02) b.spin = 0;
+  }
+  b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
+  if (b.y < R) {                                       // ارتداد الأرض
+    b.y = R;
+    if (b.vy < 0) {
+      const fast = Math.abs(b.vy) > 2.2;
+      b.vy = fast ? -b.vy * REST : 0;
+      b.vx *= .84; b.vz *= .84; b.spin *= .8;
+    }
+  }
+  if (b.y <= R + .01 && Math.abs(b.vy) < .6) {         // احتكاك التدحرج
+    const sp = Math.hypot(b.vx, b.vz);
+    if (sp > 0) { const ns = Math.max(0, sp - ROLLFR * DT * (1 + sp * .015)); b.vx *= ns / sp; b.vz *= ns / sp; }
+  }
+  if (Math.abs(b.z) > 18) { b.z = Math.sign(b.z) * 18; b.vz *= -.6; b.vx *= .9; }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) hitCylinder(b, sx * 30, sz * GOAL_Z, POST_R, GOAL_H + .2, .5);
+  for (const sx of [-1, 1]) {
+    if (Math.abs(b.x - sx * 30) < R + POST_R && Math.abs(b.z) < GOAL_Z && Math.abs(b.y - GOAL_H) < R + POST_R) {
+      b.y = GOAL_H + (b.y > GOAL_H ? R + POST_R : -(R + POST_R)); b.vy *= -.5;
+    }
+  }
+  // الشبكة: الكورة تتصادم معاها وتحركها (والحدث بيتبعت للاتنين عشان نفس الحركة)
+  const side = b.x > 0 ? 1 : -1, ax = Math.abs(b.x);
+  if (ax > 30 && ax < 30 + GOAL_D + .6) {
+    const inMouth = Math.abs(b.z) < GOAL_Z && b.y < GOAL_H;
+    const hit = (kind, py, pz) => {
+      const v = Math.hypot(b.vx, b.vy, b.vz);
+      if (v > 1.5) r.nh = { s: side, k: kind, y: +py.toFixed(2), z: +pz.toFixed(2), v: Math.min(40, v) };
+    };
+    if (inMouth && ax > 30 + GOAL_D) {                       // الشبكة الخلفية
+      hit('back', b.y, b.z); b.x = side * (30 + GOAL_D); b.vx *= -.18; b.vy *= .35; b.vz *= .35;
+    } else if (!inMouth && Math.abs(b.z) > GOAL_Z) {         // شبكة الجنب
+      if (Math.abs(b.z) < GOAL_Z + .5) { hit('side', b.y, b.z); b.z = Math.sign(b.z) * GOAL_Z; b.vz *= -.2; b.vx *= .5; }
+    } else if (inMouth && b.y > GOAL_H) {                    // شبكة فوق
+      hit('top', b.y, b.z); b.y = GOAL_H; b.vy *= -.2; b.vx *= .6;
+    }
+  }
+  if (!inGoal && Math.abs(b.x) > 30) {
+    if (Math.abs(b.z) < GOAL_Z && b.y < GOAL_H) { const who = b.x > 0 ? 0 : 1; r.score[who]++; r.next = 1 - who; r.ev = 'goal'; phase(r, 'goal', 3); }
+    else { b.x = Math.sign(b.x) * 30; b.vx *= -.6; b.vz *= .9; }
   }
 }
 const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev,
-  on: r.p.map(p => !!(p && p.ws)), b: r.b, k: r.k,
+  on: r.p.map(p => !!(p && p.ws)), b: r.b, k: r.k, nh: r.nh || null,
   p: r.p.map(p => p && { x: p.x, z: p.z, a: p.a, v: p.v, st: p.st, kick: p.kick > 0, tk: p.tk > 0, stun: p.stun > 0 }) });
 
 let n = 0;
@@ -96,7 +208,7 @@ setInterval(() => {
   n++;
   for (const [code, r] of rooms) {
     step(r);
-    if (n % 2 === 0 || r.ev) { const m = state(r); r.p.forEach(p => p && send(p.ws, m)); r.ev = null; }
+    if (n % 2 === 0 || r.ev || r.nh) { const m = state(r); r.p.forEach(p => p && send(p.ws, m)); r.ev = null; r.nh = null; }
     if (r.p.some(p => p && !p.ws && Date.now() - p.lost > 60000)) { r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete(code); }
   }
 }, 1000 * DT);
@@ -112,7 +224,7 @@ wss.on('connection', ws => {
       if (rooms.size > 200) return err('السيرفر مليان');
       let code; do code = String(crypto.randomInt(100000, 1000000)); while (rooms.has(code));
       const room = { p: [newPlayer(), null], score: [0, 0], half: 1, time: HALF }; rooms.set(code, room); join(room, 0, code);
-      room.k = [{ x: -28.5, z: 0 }, { x: 28.5, z: 0 }]; room.b = { x: 0, y: .35, z: 0 }; phase(room, 'lobby', 0);
+      room.k = [{ x: -28.5, z: 0 }, { x: 28.5, z: 0 }]; room.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 }; phase(room, 'lobby', 0);
     } else if (m.t === 'join' && !r) {
       const room = rooms.get(String(m.code)); if (!room) return err('الكود غلط أو الغرفة اتقفلت');
       if (room.p[1]) return err('الغرفة كاملة');
@@ -121,9 +233,9 @@ wss.on('connection', ws => {
       const room = rooms.get(String(m.code)), idx = room ? room.p.findIndex(p => p && p.token === m.token) : -1;
       if (idx < 0) return send(ws, { t: 'closed' }); join(room, idx, String(m.code));
     } else if (r && m.t === 'in') r.p[i].in = { x: num(m.x), z: num(m.z), s: !!m.s };
-    else if (r && m.t === 'act') action(r, i, m.a);
+    else if (r && m.t === 'act') action(r, i, m.a, m.p);
   });
-  ws.on('close', () => { if (r && r.p[i].ws === ws) Object.assign(r.p[i], { ws: null, lost: Date.now(), in: { x: 0, z: 0, s: false } }); });
+  ws.on('close', () => { if (r && r.p[i].ws === ws) Object.assign(r.p[i], { ws: null, lost: Date.now(), in: { x: 0, z: 0, s: false }, vx: 0, vz: 0 }); });
 });
 setInterval(() => wss.clients.forEach(ws => { if (!ws.alive) return ws.terminate(); ws.alive = false; ws.ping(); }), 5000);
 server.listen(process.env.PORT || 3000, () => console.log('SHABAH FOOTBALL http://localhost:' + (process.env.PORT || 3000)));
