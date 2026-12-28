@@ -548,7 +548,9 @@ addEventListener('pointerdown',()=>{audio();goFull()},{once:true});
 const base=()=>me?-Math.PI/2:Math.PI/2;
 setInterval(()=>{const yaw=base()+camOff,fx=Math.sin(yaw),fz=Math.cos(yaw);send({t:'in',x:-fz*joy.x-fx*joy.y,z:fx*joy.x-fz*joy.y,s:sprint,r2:r2?1:0})},33);
 function move(o,x,z,a,v,dt,k){o.position.x+=(x-o.position.x)*k;o.position.z+=(z-o.position.z)*k;
- const dA=((a-o.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;o.rotation.y+=dA*k;o.dA=dA/Math.max(dt,.001)*k;o.v=v}
+ let dA=((a-o.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+ const cap=9*dt;dA=Math.max(-cap,Math.min(cap,dA));        // أقصى لف في الفريم: مفيش قفزة اتجاه
+ o.rotation.y+=dA;o.dA=dA/Math.max(dt,.001);o.v=v}
 let menuKit=false;
 function poseMenu(dt){
  if(!menuKit){menuKit=true;
@@ -577,9 +579,10 @@ function animate(o,dt){
  P.pelvis.position.y=.92+Math.abs(s)*(.030+.022*jog+.018*sprint)-.02*sprint;
  P.thighL.rotation.x=s*amp;P.thighR.rotation.x=-s*amp;
  P.shinL.rotation.x=Math.max(0,-s)*(.6+.75*jog+.35*sprint);P.shinR.rotation.x=Math.max(0,s)*(.6+.75*jog+.35*sprint);
- P.armL.rotation.x=-s*(.45+.55*jog+.35*sprint);P.armR.rotation.x=s*(.45+.55*jog+.35*sprint);
- P.armL.rotation.z=.10+.06*jog;P.armR.rotation.z=-.10-.06*jog;
- P.foreL.rotation.x=-.30-Math.max(0,s)*(.45+.35*jog);P.foreR.rotation.x=-.30-Math.max(0,-s)*(.45+.35*jog);
+ const armSw=amp*.92;
+ P.armL.rotation.x=-s*armSw;P.armR.rotation.x=s*armSw;
+ P.armL.rotation.z=.05+.02*jog;P.armR.rotation.z=-.05-.02*jog;
+ P.foreL.rotation.x=-.55-Math.max(0,s)*(.30+.25*jog);P.foreR.rotation.x=-.55-Math.max(0,-s)*(.30+.25*jog);
  P.torso.rotation.y=-s*.12*jog;
  P.torso.rotation.x=-.05-.16*jog-.12*sprint;        // الميل لقدام مع السرعة
  P.head.rotation.x=.03+.08*jog;
@@ -606,7 +609,7 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
  crowdU.uTime.value=clock;excite*=Math.exp(-dt*.45);crowdU.uExcite.value=excite;crowdU.uBall.value.copy(ball.position);
  netUpdate(dt);adCan.offset.x=(adCan.offset.x+dt*.055)%1;
  if(S){S.p.forEach((p,i)=>{pl[i].visible=!!p;if(!p)return;const o=pl[i];move(o,p.x,p.z,p.a,p.v,dt,k);
-   o.ph+=p.v*dt*1.9;animate(o,dt);
+   o.ph+=Math.PI*((p.v||0)/(0.9+0.13*(p.v||0)))*dt;animate(o,dt);   // خطوة حقيقية: طول الخطوة بيكبر مع السرعة
    const P=o.parts;
    if(p.kick&&o.kickT==null){o.kickT=0;o.kickP=Math.min(1,(Math.hypot(S.b.vx,S.b.vz)||0)/30)}
    if(p.tch&&o.touchT==null)o.touchT=0;
@@ -614,12 +617,14 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
    else if(p.tk){o.rotation.x+=(-.75-o.rotation.x)*Math.min(1,dt*10);P.thighR.rotation.x=-1.2}
   });
   S.k.forEach((q,i)=>{const o=gk[i],dz=q.z-o.position.z,v=Math.abs(dz)*12;move(o,q.x,q.z,i?-Math.PI/2:Math.PI/2,v,dt,k);
-   o.ph+=v*dt*1.6;animate(o,dt);
+   o.ph+=Math.PI*(v/(0.9+0.13*v))*dt;animate(o,dt);
    const P=o.parts,dive=Math.max(-1,Math.min(1,dz*1.1));
    if(Math.abs(dz)>.22){o.rotation.z=dive*.85;P.armL.rotation.x=-2.3;P.armR.rotation.x=-2.3;P.thighL.rotation.x=.5*dive;P.thighR.rotation.x=-.5*dive}
    if(q.hold>0){P.armL.rotation.x=-2.4;P.armR.rotation.x=-2.4;P.foreL.rotation.x=-.9;P.foreR.rotation.x=-.9}
   });
-  const b=S.b,ox=ball.position.x,oz=ball.position.z;ball.position.x+=(b.x-ox)*k;ball.position.y+=(b.y-ball.position.y)*k;ball.position.z+=(b.z-oz)*k;ball.rotation.z-=(ball.position.x-ox)/.35;ball.rotation.x+=(ball.position.z-oz)/.35}
+  const b=S.b,ox=ball.position.x,oz=ball.position.z,kb=1-Math.exp(-30*dt);
+  ball.position.x+=((b.x+(b.vx||0)*.04)-ox)*kb;ball.position.y+=(b.y-ball.position.y)*kb;ball.position.z+=((b.z+(b.vz||0)*.04)-oz)*kb;
+  ball.rotation.z-=(ball.position.x-ox)/.35;ball.rotation.x+=(ball.position.z-oz)/.35}
  if(!S){poseMenu(dt)}
  const m=pl[me].position;camOff*=cid===null?Math.exp(-.6*dt):1;ring.position.set(m.x,.03,m.z);
  // كاميرا برودكاست: من فوق خط التماس، بتلف ورا الكورة وتزوّم جوه الصندوق
