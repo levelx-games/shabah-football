@@ -7,7 +7,12 @@ html,body{margin:0;height:100%;height:100dvh;width:100%;overflow:hidden;position
 canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!important}
 #menu,#start,#diff,#pick,#league,#set{position:fixed;inset:0;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;z-index:3;text-align:center;overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-inset-bottom))}
 #menu{background:#04140ce8}
-#start{display:block;background:linear-gradient(90deg,#04140cf5 0%,#04140ce0 34%,#04140c22 62%,#04140c00 100%)}
+#start{display:block;background:#04140c;padding:0;overflow:hidden}
+body.sready #start{background:transparent}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%}
+.hs{position:absolute;padding:0;border:0;background:transparent;border-radius:clamp(7px,1.5vh,18px);overflow:hidden;-webkit-tap-highlight-color:transparent}
+.hs i{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 120% at 50% 50%,#ffffff4d,#ffffff14 62%,transparent 78%);box-shadow:inset 0 0 0 2px #ffffff66;opacity:0;transition:opacity .11s}
+.hs.on i,.hs:active i{opacity:1}
 #start .logo{position:absolute;left:calc(3vw + env(safe-area-inset-left));top:calc(3vh + env(safe-area-inset-top));display:flex;align-items:center;gap:clamp(6px,1.2vw,14px)}
 #start .lockup{font:900 clamp(18px,4.6vh,38px)/0.92 Arial,Tahoma;letter-spacing:1px;color:#fff;direction:ltr;text-shadow:0 4px 18px #000,0 0 26px #ff3b3066;transform:skewX(-8deg)}
 #start .lockup i{display:block;color:#ff3b30;font-style:normal}
@@ -82,17 +87,12 @@ body.portrait #joy,body.portrait #knob,body.portrait .b,body.portrait #r2,body.p
 <button class="b" id="tackle">تاكل</button><button class="b" id="sprint">جري</button>
 <button class="b" id="through">بينية</button>
 <button id="back">→</button>
-<div id="start">
- <div class="logo"><div class="lockup">SHABAH<i>FOOTBALL</i></div><div class="ball"></div></div>
- <div class="status"><i></i><i></i><i></i></div>
- <div class="menu4">
-  <button id="mOnline"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7l3.5 2.5-1.3 4.2h-4.4L8.5 9.5z"/><path d="M12 3v4M4.5 9.5l4-1.2M19.5 9.5l-4-1.2M7 19l2.8-3.3M17 19l-2.8-3.3"/></svg><span class="lb">العب أونلاين</span><span class="ch">›</span></button>
-  <button id="mAI"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/><path d="M12 14v3M9 20h6"/></svg><span class="lb">مباراة فردية</span><span class="ch">›</span></button>
-  <button id="mClubs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><path d="M8 4l1.5 3 3-.8V10l-2.5 1.5L11 15l-3 1.5V20"/><path d="M8 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"/></svg><span class="lb">اختيار الفريق</span><span class="ch">›</span></button>
-  <button id="mSet"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg><span class="lb">الإعدادات</span><span class="ch">›</span></button>
- </div>
- <div class="tag"><span id="favTag">استمتع باللعبة وحقّق الفوز</span></div>
-</div>
+<div id="start"><div id="stage">
+ <button class="hs" id="mOnline" style="left:2.69%;top:41.98%;width:35.89%;height:13.50%"><i></i></button>
+ <button class="hs" id="mAI" style="left:3.29%;top:56.85%;width:33.79%;height:9.56%"><i></i></button>
+ <button class="hs" id="mClubs" style="left:3.29%;top:67.38%;width:33.79%;height:9.35%"><i></i></button>
+ <button class="hs" id="mSet" style="left:3.29%;top:77.58%;width:33.79%;height:9.35%"><i></i></button>
+</div></div>
 <div id="set"><h2>الإعدادات</h2>
  <div class="srow"><span>الصوت</span><div class="opts" data-k="snd"><button data-v="1">شغال</button><button data-v="0">مقفول</button></div></div>
  <div class="srow"><span>الجودة</span><div class="opts" data-k="q"><button data-v="1">عالية</button><button data-v="0">أسرع</button></div></div>
@@ -156,7 +156,7 @@ ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMappin
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07101f);scene.fog=new THREE.Fog(0x07101f,50,130);
 const cam=new THREE.PerspectiveCamera(60,1,.1,250);
 function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
- document.body.classList.toggle('portrait',h>w);try{hdrSize()}catch(e){}}
+ document.body.classList.toggle('portrait',h>w);try{hdrSize()}catch(e){}try{startFit()}catch(e){}}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(size,60));
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));size();ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 scene.add(new THREE.HemisphereLight(0xbfd4ff,0x17351f,.75));
@@ -464,18 +464,30 @@ const blurMat=new THREE.ShaderMaterial({uniforms:{tDiffuse:{value:null},dir:{val
  fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 dir;varying vec2 vUv;void main(){vec3 s=texture2D(tDiffuse,vUv).rgb*.227; s+=texture2D(tDiffuse,vUv+dir*1.3846).rgb*.316; s+=texture2D(tDiffuse,vUv-dir*1.3846).rgb*.316; s+=texture2D(tDiffuse,vUv+dir*3.2308).rgb*.070; s+=texture2D(tDiffuse,vUv-dir*3.2308).rgb*.070; gl_FragColor=vec4(s,1.);}'});
 const compMat=new THREE.ShaderMaterial({uniforms:{tScene:{value:null},tBloom:{value:null},bloom:{value:.9},vig:{value:.22}},vertexShader:VS,
  fragmentShader:'uniform sampler2D tScene;uniform sampler2D tBloom;uniform float bloom;uniform float vig;varying vec2 vUv;void main(){vec3 c=texture2D(tScene,vUv).rgb;vec3 b=texture2D(tBloom,vUv).rgb;c+=b*bloom;float d=distance(vUv,vec2(.5));c*=1.0-vig*d*d;c=pow(max(c,0.),vec3(1./2.2));gl_FragColor=vec4(c,1.);}'});
+const IMW=1672,IMH=941;let startReady=false;
+const startTex=new THREE.TextureLoader().load('start.jpg',()=>{startReady=true;document.body.classList.add('sready')});
+startTex.minFilter=THREE.LinearFilter;startTex.magFilter=THREE.LinearFilter;startTex.generateMipmaps=false;startTex.wrapS=startTex.wrapT=THREE.ClampToEdgeWrapping;
+const startMat=new THREE.ShaderMaterial({uniforms:{tImg:{value:startTex},uScale:{value:new THREE.Vector2(1,1)},uExp:{value:.72}},vertexShader:VS,
+ fragmentShader:'uniform sampler2D tImg;uniform vec2 uScale;uniform float uExp;varying vec2 vUv;void main(){vec2 uv=(vUv-.5)*uScale+.5;vec3 c=pow(texture2D(tImg,uv).rgb,vec3(2.2))*uExp;c=(c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14);gl_FragColor=vec4(c,1.);}'});
+function startFit(){const vw=innerWidth,vh=innerHeight,sc=Math.max(vw/IMW,vh/IMH),w=IMW*sc,h=IMH*sc,st=$('stage');
+ st.style.width=w+'px';st.style.height=h+'px';st.style.left=((vw-w)/2)+'px';st.style.top=((vh-h)/2)+'px';
+ const as=vw/vh,ai=IMW/IMH;startMat.uniforms.uScale.value.set(Math.min(1,as/ai),Math.min(1,ai/as));}
 let bloomOn=true,frames=0,ft=0,pixelCap=1;
 function hdrSize(){const w=Math.floor(innerWidth*pixelCap),h=Math.floor(innerHeight*pixelCap);
  rtScene.setSize(w,h);rtA.setSize(Math.max(2,w>>2),Math.max(2,h>>2));rtB.setSize(Math.max(2,w>>2),Math.max(2,h>>2));}
 function pass(mat,target){quad.material=mat;ren.setRenderTarget(target);ren.clear();ren.render(quad,quadCam);}
 size();   // بعد ما اتجهزت بافرات الـ HDR نضبط مقاساتها (قبل كده كانت 2×2)
 function renderHDR(){ 
- ren.setRenderTarget(rtScene);ren.render(scene,cam);
+ const menu=(scr==='start'&&startReady);
+ if(menu){startMat.uniforms.tImg.value=startTex;quad.material=startMat;ren.setRenderTarget(rtScene);ren.clear();ren.render(quad,quadCam);
+  brightMat.uniforms.thr.value=.55;compMat.uniforms.vig.value=0;}
+ else{ren.setRenderTarget(rtScene);ren.render(scene,cam);brightMat.uniforms.thr.value=.70;compMat.uniforms.vig.value=.22;}
  if(bloomOn){
   brightMat.uniforms.tDiffuse.value=rtScene.texture;pass(brightMat,rtA);
   blurMat.uniforms.tDiffuse.value=rtA.texture;blurMat.uniforms.dir.value.set(1/rtA.width,0);pass(blurMat,rtB);
   blurMat.uniforms.tDiffuse.value=rtB.texture;blurMat.uniforms.dir.value.set(0,1/rtA.height);pass(blurMat,rtA);
   compMat.uniforms.tScene.value=rtScene.texture;compMat.uniforms.tBloom.value=rtA.texture;
+  compMat.uniforms.bloom.value=menu?.55:.9;
  } else compMat.uniforms.tScene.value=rtScene.texture,compMat.uniforms.tBloom.value=rtA.texture,compMat.uniforms.bloom.value=0;
  pass(compMat,null);
 }
@@ -633,6 +645,9 @@ function applySet(){
 }
 Array.prototype.forEach.call(document.querySelectorAll('#set .opts'),o=>{
  Array.prototype.forEach.call(o.querySelectorAll('button'),b=>b.onclick=()=>{SET[o.dataset.k]=+b.dataset.v;applySet()})});
+Array.prototype.forEach.call(document.querySelectorAll('.hs'),b=>{
+ b.addEventListener('pointerdown',()=>b.classList.add('on'));
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>setTimeout(()=>b.classList.remove('on'),150)));});
 $('mSet').onclick=()=>{audio();applySet();show('set')};
 $('mOnline').onclick=()=>{audio();show('menu');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent='ماتش 1 ضد 1 أونلاين'};
 $('mAI').onclick=()=>{audio();show('diff')};
