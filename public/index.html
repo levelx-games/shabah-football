@@ -31,7 +31,8 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 #set .srow .opts button{padding:6px 12px;font-size:clamp(11px,2.2vh,14px);border-radius:10px;background:#0d3a22;border:1px solid #ffffff33}
 #set .srow .opts button.on{background:#ffd60a;color:#111;border-color:#fff}
 #diff .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#diff button{min-width:120px}
+#diff button{min-width:120px;transition:transform .08s,background .08s}
+#diff button.on{transform:scale(.94);background:#ffd60a;color:#111}
 #back{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:6;display:none;width:46px;height:46px;border-radius:50%;padding:0;font:bold 22px Tahoma;background:#000000a6;border:1px solid #ffffff40}
 #pick{padding-top:calc(60px + env(safe-area-inset-top))}
 #league{padding-top:calc(60px + env(safe-area-inset-top));background:#04140ce8}
@@ -112,7 +113,8 @@ try{sess=JSON.parse(sessionStorage.getItem('sf'))}catch(e){}
 const save=v=>{sess=v;try{v?sessionStorage.setItem('sf',JSON.stringify(v)):sessionStorage.removeItem('sf')}catch(e){}};
 const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
 function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
- ws.onopen=()=>{if(sess)send({t:'rejoin',...sess});else $('info').textContent='متصل. اعمل غرفة أو ادخل بكود'};
+ ws.onopen=()=>{if(sess)send({t:'rejoin',...sess});else $('info').textContent='متصل. اعمل غرفة أو ادخل بكود';
+  if(pendingGo){const g=pendingGo;pendingGo=null;setTimeout(()=>go(g),120)}};
  ws.onclose=()=>{$('msg').textContent='بنعيد الاتصال…';setTimeout(connect,1500)};
  ws.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.t==='joined'){me=m.i;save({code:m.code,token:m.token});show('menu');$('create').hidden=$('join').hidden=$('code').hidden=true;$('info').innerHTML='كود الغرفة<br><b style="font-size:40px">'+m.code+'</b><br>ابعته لصاحبك واستنى'}
@@ -518,7 +520,12 @@ function buildClubs(filter){const box=$('clubs');box.innerHTML='';let lg=null;
     $('psub').textContent=CLUBS[i][0]+' - '+CLUBS[i][6];return}
    send({t:'club',c:i})};
   box.appendChild(b)})}
-const go=m=>{audio();try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}if(ws.readyState!==1)return $('info').textContent='السيرفر لسه بيفتح، استنى ثواني';send(m)};
+let pendingGo=null;
+function toast(t){const el=$('msg');el.textContent=t;clearTimeout(toast._t);if(t)toast._t=setTimeout(()=>{if(el.textContent===t)el.textContent=''},2600)}
+const go=m=>{audio();try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ if(m.t==='solo'&&S){send({t:'leave'});S=null}
+ if(ws&&ws.readyState===1){send(m);if(m.t==='solo'||m.t==='create')toast('بنجهّز الماتش…')}
+ else{pendingGo=m;toast('السيرفر لسه بيفتح، استنى ثانية')}};
 $('create').onclick=()=>go({t:'create'});$('join').onclick=()=>/^\d{6}$/.test($('code').value)?go({t:'join',code:$('code').value}):$('info').textContent='اكتب كود من 6 أرقام';
 function goFull(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
@@ -630,7 +637,7 @@ $('mSet').onclick=()=>{audio();applySet();show('set')};
 $('mOnline').onclick=()=>{audio();show('menu');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent='ماتش 1 ضد 1 أونلاين'};
 $('mAI').onclick=()=>{audio();show('diff')};
 $('mClubs').onclick=()=>{audio();browse=true;leagueFilter=null;show('league')};
-Array.prototype.forEach.call($('diff').querySelectorAll('button'),b=>b.onclick=()=>{audio();go({t:'solo',lvl:+b.dataset.lvl})});
+Array.prototype.forEach.call($('diff').querySelectorAll('button'),b=>{const hit=()=>{b.classList.add('on');setTimeout(()=>b.classList.remove('on'),220);audio();go({t:'solo',lvl:+b.dataset.lvl})};b.onclick=hit});
 $('back').onclick=()=>{audio();
  if(S&&ws&&ws.readyState===1){send({t:'leave'});save(null);S=null}
  if(browse){if(scr==='pick'){leagueFilter=null;show('league');return}browse=false;show('start');favLabel();return}
