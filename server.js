@@ -16,7 +16,7 @@ const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار ا
 const POST_R = .15;     // نص قطر القايم
 const GOAL_H = 3;       // ارتفاع المرمى
 const GOAL_Z = 4;       // نص عرض المرمى
-const CLUBS = 64;
+const CLUBS = 40;                       // عدد الأندية اللي في اللعبة (نفس ترتيب القايمة عند العميل)
 const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
 function kickoff(r, side) {
