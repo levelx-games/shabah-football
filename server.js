@@ -1,6 +1,15 @@
 // سيرفر اللعبة: الغرف + الفيزياء + حكم الماتش (هو المرجع الوحيد للكورة والنتيجة)
 const express = require('express'), http = require('http'), { WebSocketServer } = require('ws'), crypto = require('crypto');
-const app = express(); app.use(express.static(__dirname + '/public'));
+const app = express();
+const zlib=require('zlib'),fsp=require('fs'),pmod=require('path');
+app.use((req,res,next)=>{
+  if(!/\.(glb|js)$/.test(req.path)||!/gzip/.test(req.headers['accept-encoding']||''))return next();
+  fsp.readFile(pmod.join(__dirname,'public',req.path),(e,buf)=>{ if(e)return next();
+    zlib.gzip(buf,(e2,z)=>{ if(e2)return next();
+      res.setHeader('Content-Encoding','gzip');res.setHeader('Vary','Accept-Encoding');
+      res.setHeader('Content-Type',/\.glb$/.test(req.path)?'model/gltf-binary':'application/javascript');
+      res.end(z);});});});
+app.use(express.static(__dirname + '/public'));
 const server = http.createServer(app), wss = new WebSocketServer({ server, maxPayload: 1024 });
 const HALF = +process.env.HALF_SECONDS || 120, DT = 1 / 60, rooms = new Map();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFinite(v) ? clamp(v, -1, 1) : 0;
@@ -14,8 +23,8 @@ const ROLLFR = 2.6;     // احتكاك التدحرج على النجيلة
 const REST = .52;       // ارتداد الأرض
 const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار الكورة
 const POST_R = .15;     // نص قطر القايم
-const GOAL_H = 3;       // ارتفاع المرمى
-const GOAL_Z = 4;       // نص عرض المرمى
+const GOAL_H = 2.49;    // ارتفاع المرمى (مطابق للموديل)
+const GOAL_Z = 3.66;    // نص عرض المرمى (7.32م)
 const CLUBS = 40;                       // عدد الأندية اللي في اللعبة (نفس ترتيب القايمة عند العميل)
 const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
