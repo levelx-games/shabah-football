@@ -131,7 +131,7 @@ const ren=new THREE.WebGLRenderer({antialias:false});
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07101f);scene.fog=new THREE.Fog(0x07101f,50,130);
 const cam=new THREE.PerspectiveCamera(60,1,.1,250);
-function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,1.3));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
  document.body.classList.toggle('portrait',h>w);try{hdrSize()}catch(e){}}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(size,60));
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));size();ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -439,7 +439,7 @@ const blurMat=new THREE.ShaderMaterial({uniforms:{tDiffuse:{value:null},dir:{val
  fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 dir;varying vec2 vUv;void main(){vec3 s=texture2D(tDiffuse,vUv).rgb*.227; s+=texture2D(tDiffuse,vUv+dir*1.3846).rgb*.316; s+=texture2D(tDiffuse,vUv-dir*1.3846).rgb*.316; s+=texture2D(tDiffuse,vUv+dir*3.2308).rgb*.070; s+=texture2D(tDiffuse,vUv-dir*3.2308).rgb*.070; gl_FragColor=vec4(s,1.);}'});
 const compMat=new THREE.ShaderMaterial({uniforms:{tScene:{value:null},tBloom:{value:null},bloom:{value:.9},vig:{value:.22}},vertexShader:VS,
  fragmentShader:'uniform sampler2D tScene;uniform sampler2D tBloom;uniform float bloom;uniform float vig;varying vec2 vUv;void main(){vec3 c=texture2D(tScene,vUv).rgb;vec3 b=texture2D(tBloom,vUv).rgb;c+=b*bloom;float d=distance(vUv,vec2(.5));c*=1.0-vig*d*d;c=pow(max(c,0.),vec3(1./2.2));gl_FragColor=vec4(c,1.);}'});
-let bloomOn=true,frames=0,ft=0,pixelCap=1.3;
+let bloomOn=true,frames=0,ft=0,pixelCap=1;
 function hdrSize(){const w=Math.floor(innerWidth*pixelCap),h=Math.floor(innerHeight*pixelCap);
  rtScene.setSize(w,h);rtA.setSize(Math.max(2,w>>2),Math.max(2,h>>2));rtB.setSize(Math.max(2,w>>2),Math.max(2,h>>2));}
 function pass(mat,target){quad.material=mat;ren.setRenderTarget(target);ren.clear();ren.render(quad,quadCam);}
@@ -564,9 +564,9 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
  cam.position.lerp(camGoal,1-Math.exp(-3.2*dt));look.lerp(lookGoal,1-Math.exp(-4.6*dt));cam.lookAt(look);
  ft=ft*.9+dt*1000*.1;frames++;
  if(frames>90){frames=0;
-  if(ft>26&&bloomOn){bloomOn=false;compMat.uniforms.bloom.value=0}          // البلوم أول حاجة تتنازل عنها
-  else if(ft>20&&pixelCap>1){pixelCap=1;ren.setPixelRatio(1);size()}
-  else if(ft>34&&pixelCap>0.75){pixelCap=.75;ren.setPixelRatio(.75);size()}
+  // الجودة ما تنزلش: الدقة ثابتة والـ HDR شغال دايماً. البلوم بس هو اللي يتقفل لو الجهاز تعب
+  if(ft>30&&bloomOn){bloomOn=false;compMat.uniforms.bloom.value=0}
+  else if(ft<20&&!bloomOn){bloomOn=true;compMat.uniforms.bloom.value=.9}
  }
  renderHDR()}
 $('mOnline').onclick=()=>{audio();show('menu');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent='ماتش 1 ضد 1 أونلاين'};
