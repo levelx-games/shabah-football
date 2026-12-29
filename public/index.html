@@ -60,13 +60,14 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 .club img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 4px #0008)}
 #pick h2{margin:0;font-size:17px}
 #pick .sub{font-size:12px;opacity:.7}
+#sw{position:fixed;right:calc(4vmin + 84px + env(safe-area-inset-right));bottom:calc(60vmin + env(safe-area-inset-bottom));width:clamp(58px,13vw,74px);height:clamp(34px,8vh,42px);border-radius:12px;font:bold 13px Tahoma;background:#0b1a12cc;border:2px solid #ffffff55;color:#fff;z-index:2;padding:0}
 #r2{position:fixed;right:calc(4vmin + env(safe-area-inset-right));bottom:calc(60vmin + env(safe-area-inset-bottom));width:clamp(52px,13vw,66px);height:clamp(34px,8vh,42px);border-radius:12px;font:bold 14px Tahoma;background:#0b1a12cc;border:2px solid #ffffff55;color:#fff;z-index:2}
 #r2.on{background:#ffd60a;color:#111;border-color:#fff}
 h1{margin:0;font-size:28px;color:#ff3b30;direction:ltr}
 button,input{font:bold 18px Tahoma;border-radius:12px;border:2px solid #fff6;background:#0d3a22;color:#fff;padding:10px 24px}
 input{text-align:center;width:180px;direction:ltr}
 #top{position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000a;border-radius:10px;padding:5px 14px;direction:ltr;white-space:nowrap;font-size:15px}
-#msg{position:fixed;top:26%;width:100%;text-align:center;font-size:30px;text-shadow:0 2px 8px #000;pointer-events:none}
+#msg{position:fixed;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:70vw;text-align:center;font-size:clamp(15px,3.4vh,22px);padding:5px 14px;border-radius:10px;background:#000000a8;text-shadow:0 2px 8px #000;pointer-events:none;white-space:nowrap}
 #net{position:fixed;top:calc(6px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));max-width:46vw;padding:5px 10px;border-radius:9px;background:#000000b3;border:1px solid #ffffff33;font:bold 12px Tahoma;color:#ffd60a;z-index:5;opacity:0;transition:opacity .35s;pointer-events:none}
 #joy,#knob{position:fixed;border-radius:50%;border:2px solid #fff6;width:120px;height:120px;left:-999px;top:-999px;pointer-events:none;transition:opacity .12s}
 #knob{width:52px;height:52px;background:#fff6;border-color:#fff9}
@@ -124,6 +125,7 @@ body:not(.ingame) #joy,body:not(.ingame) #knob,body:not(.ingame) .b,body:not(.in
 <div id="league"><h2>اختار الدوري</h2><div class="lgrid" id="lgrid"></div></div>
 <div id="pick"><h2 id="pinfo">اختار فريقك</h2><div class="sub" id="psub"></div><div id="clubs"></div></div>
 <button class="b" id="r2">R2</button>
+<button id="sw">تبديل</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 
@@ -514,6 +516,8 @@ const ball=mesh(new THREE.SphereGeometry(BALL_R,16,12),new THREE.MeshLambertMate
  if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else setTimeout(go,1400);
 })();
 const ring=mesh(new THREE.RingGeometry(.7,.9,24),new THREE.MeshBasicMaterial({color:0xffee00}),0,.03,0,scene,false);ring.rotation.x=-Math.PI/2;
+const mark=new THREE.Mesh(new THREE.ConeGeometry(.20,.40,4),new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,2.7,.35)}));
+mark.rotation.x=Math.PI;mark.visible=false;scene.add(mark);
 // ---- HDR: بافر عائم + بلوم رخيص + تكييف الجودة لو الموبايل تعب ----
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const rtScene=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
@@ -689,7 +693,9 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
   ball.rotation.z-=(ball.position.x-ox)/BALL_R;ball.rotation.x+=(ball.position.z-oz)/BALL_R;
   if(b.spin)ball.rotation.y+=b.spin*dt*2.2}
  if(!S){poseMenu(dt)}
- const m=(pl[(S&&S.mi)||0]||pl[0]).position;camOff*=cid===null?Math.exp(-.6*dt):1;ring.position.set(m.x,.03,m.z);
+ const ctl=S?(pl[S.mi]||pl[0]):null;const m=(ctl||pl[0]).position;camOff*=cid===null?Math.exp(-.6*dt):1;
+ ring.position.set(m.x,.03,m.z);ring.visible=!!ctl;
+ mark.visible=!!ctl;if(ctl){mark.position.set(m.x,2.5+Math.sin(clock*3)*.07,m.z);mark.rotation.y=clock*2.5;}
  // كاميرا برودكاست: من فوق خط التماس، بتلف ورا الكورة وتزوّم جوه الصندوق
  const bx=ball.position.x,bz=ball.position.z;
  const tx=Math.max(-38,Math.min(38,bx*.62+m.x*.38)),tz=Math.max(-16,Math.min(16,bz*.32));
@@ -713,6 +719,20 @@ function applySet(){
 Array.prototype.forEach.call(document.querySelectorAll('#set .opts'),o=>{
  Array.prototype.forEach.call(o.querySelectorAll('button'),b=>b.onclick=()=>{SET[o.dataset.k]=+b.dataset.v;applySet()})});
 $('mSet').onclick=()=>{audio();applySet();show('set')};
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pickPlayer(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+ const hits=ray.intersectObjects(pl,true);
+ for(const h of hits){let o=h.object;while(o&&pl.indexOf(o)<0)o=o.parent;if(o)return pl.indexOf(o)}return -1}
+function nearestToBall(){if(!S)return -1;const side=S.mi<10?0:1,lo=side*10,hi=lo+10;let best=-1,bd=1e9;
+ for(let i=lo;i<hi;i++){if(i===S.mi)continue;const d=Math.hypot(S.p[i][0]-S.b.x,S.p[i][1]-S.b.z);if(d<bd){bd=d;best=i}}return best}
+$('sw').onpointerdown=e=>{e.preventDefault();audio();const i=nearestToBall();if(i>=0)send({t:'switch',i})};
+let tapT=0,tapX=0,tapY=0,tapD=0;
+addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;tapD=performance.now();tapX=e.clientX;tapY=e.clientY});
+addEventListener('pointerup',e=>{if(e.target.tagName!=='CANVAS')return;
+ if(performance.now()-tapD>260)return; if(Math.hypot(e.clientX-tapX,e.clientY-tapY)>18)return;
+ const now=performance.now();
+ if(now-tapT<340){const i=pickPlayer(e.clientX,e.clientY);if(i>=0&&S&&i!==S.mi)send({t:'switch',i});tapT=0}
+ else tapT=now});
 $('mOnline').onclick=()=>{audio();show('menu');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent='ماتش 1 ضد 1 أونلاين'};
 $('mAI').onclick=()=>{audio();show('diff')};
 $('mClubs').onclick=()=>{audio();browse=true;leagueFilter=null;show('league')};
