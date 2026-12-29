@@ -340,18 +340,18 @@ function ballStep(r, inGoal) {
       const v = Math.hypot(b.vx, b.vy, b.vz);
       if (v > 1.5) r.nh = { s: side, k: kind, y: +py.toFixed(2), z: +pz.toFixed(2), v: Math.min(40, v) };
     };
-    if (inMouth && ax > 30 + GOAL_D) {                       // الشبكة الخلفية
-      hit('back', b.y, b.z); b.x = side * (30 + GOAL_D); b.vx *= -.18; b.vy *= .35; b.vz *= .35;
+    if (inMouth && ax > PX + GOAL_D) {                       // الشبكة الخلفية
+      hit('back', b.y, b.z); b.x = side * (PX + GOAL_D); b.vx *= -.18; b.vy *= .35; b.vz *= .35;
     } else if (!inMouth && Math.abs(b.z) > GOAL_Z) {         // شبكة الجنب
       if (Math.abs(b.z) < GOAL_Z + .5) { hit('side', b.y, b.z); b.z = Math.sign(b.z) * GOAL_Z; b.vz *= -.2; b.vx *= .5; }
     } else if (inMouth && b.y > GOAL_H) {                    // شبكة فوق
       hit('top', b.y, b.z); b.y = GOAL_H; b.vy *= -.2; b.vx *= .6;
     }
   }
-  if (!inGoal && Math.abs(b.x) > 30) {
+  if (!inGoal && Math.abs(b.x) > PX) {
     if (Math.abs(b.z) < GOAL_Z && b.y < GOAL_H) { const who = b.x > 0 ? 0 : 1; r.score[who]++; r.next = 1 - who; r.ev = 'goal';
       const sc = r.p[who]; r.gs = { n: sc.num, name: sc.name }; phase(r, 'goal', 3); }
-    else { b.x = Math.sign(b.x) * 30; b.vx *= -.6; b.vz *= .9; }
+    else { b.x = Math.sign(b.x) * PX; b.vx *= -.6; b.vz *= .9; }
   }
 }
 const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev, mi: (r.t && r.p[0]) ? r.p[0].side * 10 + r.p[0].idx - 1 : 0,
