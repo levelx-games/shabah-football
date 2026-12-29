@@ -265,7 +265,7 @@ const _v=new THREE.Vector3();
 function netHit(nh){
  for(const n of nets){
   if(n.side!==nh.s||n.kind!==nh.k)continue;
-  _v.set(nh.s*30.62,nh.y,nh.z);n.o.worldToLocal(_v);
+  _v.set(nh.s*53.12,nh.y,nh.z);n.o.worldToLocal(_v);
   n.ix=_v.x;n.iy=_v.y;n.t=0;
   const f=Math.min(1,nh.v/26);
   n.amp=Math.max(n.amp,.30+.55*f);n.bulge=Math.max(n.bulge,.18+.5*f);
