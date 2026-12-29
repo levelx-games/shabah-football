@@ -26,7 +26,7 @@ const POST_R = .15;     // نص قطر القايم
 const GOAL_H = 3;       // ارتفاع المرمى
 const GOAL_Z = 4;       // نص عرض المرمى
 const CLUBS = 40;                       // عدد الأندية اللي في اللعبة (نفس ترتيب القايمة عند العميل)
-const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
+const newPlayer = () => ({ num: 10, name: 'ياسين', club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
 function kickoff(r, side) {
   r.p.forEach((p, i) => p && Object.assign(p, { x: i ? 7 : -7, z: 0, a: i ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, v: 0, stun: 0 }));
@@ -296,12 +296,13 @@ function ballStep(r, inGoal) {
     }
   }
   if (!inGoal && Math.abs(b.x) > 30) {
-    if (Math.abs(b.z) < GOAL_Z && b.y < GOAL_H) { const who = b.x > 0 ? 0 : 1; r.score[who]++; r.next = 1 - who; r.ev = 'goal'; phase(r, 'goal', 3); }
+    if (Math.abs(b.z) < GOAL_Z && b.y < GOAL_H) { const who = b.x > 0 ? 0 : 1; r.score[who]++; r.next = 1 - who; r.ev = 'goal';
+      const sc = r.p[who]; r.gs = { n: sc.num, name: sc.name }; phase(r, 'goal', 3); }
     else { b.x = Math.sign(b.x) * 30; b.vx *= -.6; b.vz *= .9; }
   }
 }
 const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev,
-  on: r.p.map(p => !!(p && (p.ws || p.ai))), mode: r.solo ? 'solo' : 'online', lvl: r.ai ? r.ai.level : -1, cl: r.p.map(p => p ? p.club : null), pk: r.p.map(p => !!(p && p.picked)), b: r.b, k: r.k, nh: r.nh || null,
+  on: r.p.map(p => !!(p && (p.ws || p.ai))), mode: r.solo ? 'solo' : 'online', lvl: r.ai ? r.ai.level : -1, cl: r.p.map(p => p ? p.club : null), pk: r.p.map(p => !!(p && p.picked)), b: r.b, k: r.k, nh: r.nh || null, gs: r.gs || null,
   p: r.p.map(p => p && { x: p.x, z: p.z, a: p.a, v: p.v, st: p.st, kick: p.kick > 0, tk: p.tk > 0, stun: p.stun > 0, tch: p.touch > 0 }) });
 
 let n = 0;
@@ -331,6 +332,7 @@ wss.on('connection', ws => {
       let code; do code = String(crypto.randomInt(100000, 1000000)); while (rooms.has(code));
       const lvl = Math.max(0, Math.min(2, m.lvl | 0));
       const room = { p: [newPlayer(), newPlayer()], score: [0, 0], half: 1, time: HALF, ai: { level: lvl }, solo: true };
+      room.p[0].num = 10; room.p[0].name = 'ياسين'; room.p[1].num = 9; room.p[1].name = 'الحاسوب';
       room.p[1].ai = true; room.p[1].level = lvl; room.p[1].in = { x: 0, z: 0, s: false };
       rooms.set(code, room); join(room, 0, code);
       room.k = [{ x: -28.5, z: 0 }, { x: 28.5, z: 0 }]; room.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 }; phase(room, 'select', 0);
