@@ -538,8 +538,13 @@ function renderHDR(){
 let jid=null,cid=null,cx=0,jox=0,joyy=0;
 function joyShow(x,y){const j=$('joy'),k=$('knob');j.style.left=(x-60)+'px';j.style.top=(y-60)+'px';j.style.opacity=1;k.style.left=(x-26)+'px';k.style.top=(y-26)+'px';k.style.opacity=1}
 function joyHide(){$('joy').style.opacity=0;$('knob').style.opacity=0;$('joy').style.left=$('joy').style.top=$('knob').style.left=$('knob').style.top='-999px'}
-function stick(e){const R=[70,54,42][SET.sens]||54;let x=(e.clientX-jox)/R,y=(e.clientY-joyy)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
- joy={x,y};$('knob').style.transform=`translate(${x*46}px,${y*46}px)`}
+function stick(e){const R=[70,54,42][SET.sens]||54;let x=(e.clientX-jox)/R,y=(e.clientY-joyy)/R;let l=Math.hypot(x,y);
+ if(l>1){x/=l;y/=l;l=1}
+ const DZ=.16;
+ if(l<DZ){joy={x:0,y:0,m:0};$('knob').style.transform='';return}
+ const m=(l-DZ)/(1-DZ),k=m/l;
+ joy={x:x*k,y:y*k,m};
+ $('knob').style.transform=`translate(${x*46}px,${y*46}px)`}
 addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;
  if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jox=e.clientX;joyy=e.clientY;joyShow(jox,joyy);stick(e)}
  else if(cid===null){cid=e.pointerId;cx=e.clientX}});
@@ -587,7 +592,11 @@ function goFull(){try{const d=document.documentElement;if(!document.fullscreenEl
   if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
 addEventListener('pointerdown',()=>{audio();goFull()},{once:true});
 const base=()=>me?-Math.PI/2:Math.PI/2;
-setInterval(()=>{const yaw=base()+camOff,fx=Math.sin(yaw),fz=Math.cos(yaw);send({t:'in',x:-fz*joy.x-fx*joy.y,z:fx*joy.x-fz*joy.y,s:sprint,r2:r2?1:0})},33);
+const _fw=new THREE.Vector3();
+setInterval(()=>{
+ const fwd=cam.getWorldDirection(_fw),yaw=Math.atan2(fwd.x,fwd.z),fx=Math.sin(yaw),fz=Math.cos(yaw);
+ const up=-joy.y,rt=joy.x;
+ send({t:'in',x:fx*up-fz*rt,z:fz*up+fx*rt,s:sprint||joy.m>.92,r2:r2?1:0})},33);
 function move(o,x,z,a,v,dt,k){o.position.x+=(x-o.position.x)*k;o.position.z+=(z-o.position.z)*k;
  let dA=((a-o.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
  const cap=9*dt;dA=Math.max(-cap,Math.min(cap,dA));        // أقصى لف في الفريم: مفيش قفزة اتجاه
