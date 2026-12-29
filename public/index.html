@@ -157,7 +157,7 @@ function connect(){
    if(m.ph!=='lobby'&&m.ph!=='select'&&!browse){show(m.ph==='end'?'menu':'game');
     if(m.ph==='end'){$('create').hidden=$('join').hidden=$('code').hidden=true}}
    hud(m);sound(m.ev);
-   if(m.ev==='goal')excite=1;
+   if(m.ev==='goal'){excite=1;celebrate(m.gs)}
    if(m.nh)netHit(m.nh)}}}
 let scr='start',browse=false,fav=null;
 try{fav=+localStorage.getItem('sfFav')}catch(e){}
@@ -178,7 +178,22 @@ function hud(s){const c=Math.floor(s.time/60)+':'+String(s.time%60).padStart(2,'
 function audio(){if(ac)return ac.resume();ac=new AudioContext();const buf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+(Math.random()*2-1)*.08)*.97;d[i]=l}
  const s=ac.createBufferSource();s.buffer=buf;s.loop=true;crowd=ac.createGain();crowd.gain.value=.25;s.connect(crowd);crowd.connect(ac.destination);s.start()}
 function tone(f,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
-function sound(e){if(!ac||!e)return;if(e==='kick')tone(110,.12,'sine',.6);if(e==='whistle')tone(2300,.6,'square',.12);if(e==='goal'){crowd.gain.setValueAtTime(1.6,ac.currentTime);crowd.gain.setTargetAtTime(.25,ac.currentTime+2,1)}}
+function sound(e){if(!ac||!e)return;if(e==='kick')tone(110,.12,'sine',.6);if(e==='whistle')tone(2300,.6,'square',.12)}
+let arVoice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];arVoice=vs.find(v=>/^ar/i.test(v.lang))||null}catch(e){arVoice=null}}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function roar(){if(!ac)return;try{crowd.gain.setValueAtTime(1.9,ac.currentTime);crowd.gain.setTargetAtTime(.25,ac.currentTime+2.2,1.1)}catch(e){}}
+function celebrate(gs){
+ const line='جون! '+(gs?('رقم '+gs.n+'، '+gs.name):'');
+ let spoke=false;
+ try{
+  const u=new SpeechSynthesisUtterance(line);u.lang='ar-EG';u.rate=1.05;u.pitch=1.08;u.volume=1;
+  if(!arVoice)pickVoice(); if(arVoice)u.voice=arVoice;
+  u.onstart=()=>roar();
+  speechSynthesis.cancel();speechSynthesis.speak(u);spoke=!!arVoice;
+ }catch(e){}
+ if(!spoke)setTimeout(roar,600);
+}
 
 const ren=new THREE.WebGLRenderer({antialias:false});
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
@@ -338,7 +353,7 @@ function mergeParts(parts){
  }
  ib.instanceMatrix.needsUpdate=ih.instanceMatrix.needsUpdate=true;
  if(ib.instanceColor)ib.instanceColor.needsUpdate=true;if(ih.instanceColor)ih.instanceColor.needsUpdate=true;
- scene.add(ib,ih);
+ ib.visible=false;ih.visible=false;
 })();
 
 // ---- الأندية: أطقم + شعارات مرسومة (مش صور محمية) ----
