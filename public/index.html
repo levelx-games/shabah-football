@@ -133,11 +133,16 @@ let ws,me=0,S=null,sess=null,camOff=0,joy={x:0,y:0},sprint=false,ac,crowd,excite
 try{sess=JSON.parse(sessionStorage.getItem('sf'))}catch(e){}
 const save=v=>{sess=v;try{v?sessionStorage.setItem('sf',JSON.stringify(v)):sessionStorage.removeItem('sf')}catch(e){}};
 const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
-function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
- ws.onopen=()=>{netMsg('');if(sess)send({t:'rejoin',...sess});else $('info').textContent='متصل. اعمل غرفة أو ادخل بكود';
+let tries=0,retryT=null,downT=null;
+function connect(){
+ if(ws&&(ws.readyState===0||ws.readyState===1))return;
+ clearTimeout(retryT);
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onopen=()=>{tries=0;clearTimeout(downT);downT=null;netMsg('');if(sess)send({t:'rejoin',...sess});else $('info').textContent='متصل. اعمل غرفة أو ادخل بكود';
   if(pendingGo){const g=pendingGo;pendingGo=null;setTimeout(()=>go(g),120)}};
- ws.onclose=()=>{netMsg('بنعيد الاتصال…');setTimeout(connect,1500)};
- ws.onmessage=e=>{const m=JSON.parse(e.data);
+ ws.onclose=()=>{if(!downT)downT=setTimeout(()=>netMsg('بنعيد الاتصال…'),2000);
+  const d=Math.min(8000,1200*Math.pow(1.6,tries++));retryT=setTimeout(connect,d)};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(err){return};
   if(m.t==='joined'){me=m.i;save({code:m.code,token:m.token});show('menu');$('create').hidden=$('join').hidden=$('code').hidden=true;$('info').innerHTML='كود الغرفة<br><b style="font-size:40px">'+m.code+'</b><br>ابعته لصاحبك واستنى'}
   else if(m.t==='error')$('info').textContent=m.m;
   else if(m.t==='closed'){save(null);home('الغرفة اتقفلت')}
@@ -690,6 +695,8 @@ $('back').onclick=()=>{audio();
  if(browse){if(scr==='pick'){leagueFilter=null;show('league');return}browse=false;show('start');favLabel();return}
  if(scr==='pick'&&S){leagueFilter=null;show('league');return}
  show('start')};
+addEventListener('online',()=>{tries=0;if(!ws||ws.readyState>1)connect()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;if(!ws||ws.readyState>1)connect()}});
 favLabel();show('start');applySet();
 connect();requestAnimationFrame(loop);
 </script></body></html>
