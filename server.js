@@ -207,6 +207,30 @@ function memMove(r, m) {
   }
 }
 
+function switchTo(r, side, idx) {
+  const t = r.t && r.t[side], cur = r.p[side];
+  if (!t || idx < 0 || idx >= t.length) return false;
+  const nm = t[idx];
+  if (!nm || nm === cur) return false;
+  nm.ws = cur.ws; nm.token = cur.token; nm.club = cur.club; nm.picked = cur.picked;
+  nm.ai = cur.ai; nm.num = cur.num; nm.name = cur.name; nm.lost = cur.lost || 0;
+  nm.ctl = true; nm.in = { x: 0, z: 0, s: false };
+  cur.ctl = false; cur.ws = null; cur.token = undefined; cur.in = { x: 0, z: 0, s: false };
+  r.p[side] = nm;
+  r.noAuto = r.noAuto || [0, 0]; r.noAuto[side] = Date.now() + 2500;
+  return true;
+}
+function autoSwitch(r, side) {
+  const t = r.t && r.t[side], cur = r.p[side], b = r.b;
+  if (!t || !cur || cur.ai) return;
+  if (r.noAuto && Date.now() < r.noAuto[side]) return;
+  const ownerSide = b.by >= 0 ? Math.floor(b.by / 100) : -1;
+  if (ownerSide === side) return;
+  let best = null, bd = 1e9;
+  for (const m of t) { const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < bd) { bd = d; best = m; } }
+  const cd = Math.hypot(cur.x - b.x, cur.z - b.z);
+  if (best && best !== cur && bd < cd - 4) switchTo(r, side, t.indexOf(best));
+}
 function step(r) {
   if (r.p.some(p => !p || (!p.ws && !p.ai))) return;   // الماتش يقف لو لاعب فصل (الكمبيوتر مش محتاج اتصال)
   if (r.phase === 'end') return;
@@ -231,6 +255,7 @@ function step(r) {
   const b = r.b;
 
   // ---- 22 لاعب: اللي بيتحكم فيهم المستخدم بالإنبوت، والباقي ذكاء الفريق ----
+  if ((r.swT = (r.swT || 0) + 1) % 20 === 0) { autoSwitch(r, 0); autoSwitch(r, 1); }
   for (const side of [0, 1]) teamAI(r, side);
   for (const side of [0, 1]) for (const m of r.t[side]) memMove(r, m);
 
@@ -371,7 +396,8 @@ wss.on('connection', ws => {
       }
       if (r.p[0] && r.p[1] && r.p[0].picked && r.p[1].picked) { kickoff(r, 0); phase(r, 'kickoff', 3); }
     } else if (r && m.t === 'in') { r.p[i].in = { x: num(m.x), z: num(m.z), s: !!m.s }; r.p[i].r2 = m.r2 ? 1 : 0; }
-    else if (r && m.t === 'act') action(r, i, m.a, m.p, m.m);
+    else if (r && m.t === 'act') action(r, r.p[i], m.a, m.p, m.m);
+    else if (r && m.t === 'switch') { const sd = r.p[i] ? r.p[i].side : i; switchTo(r, sd, Number.isFinite(m.i) ? (m.i | 0) : -1); }
   });
   ws.on('close', () => { if (r && r.p[i].ws === ws) Object.assign(r.p[i], { ws: null, lost: Date.now(), in: { x: 0, z: 0, s: false }, vx: 0, vz: 0 }); });
 });
