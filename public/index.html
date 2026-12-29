@@ -677,7 +677,8 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
   for(let i=0;i<S.p.length;i++){const p=S.p[i],o=pl[i];if(!o)continue;o.visible=true;
    const px=p[0],pz=p[1],pa=p[2],pv=p[3],f=p[5]||0;
    const far=Math.abs(px-cx)+Math.abs(pz-cz)>52;
-   move(o,px,pz,pa,pv,dt,far?k*.45:k);
+   const lead=.035;
+   move(o,px+Math.sin(pa)*pv*lead,pz+Math.cos(pa)*pv*lead,pa,pv,dt,far?1-Math.exp(-14*dt):1-Math.exp(-26*dt));
    if(!far){o.ph+=Math.PI*(pv/(0.9+0.13*pv))*dt;animate(o,dt);}
    const P=o.parts;
    if((f&1)&&o.kickT==null){o.kickT=0;o.kickP=Math.min(1,(Math.hypot(S.b.vx,S.b.vz)||0)/30)}
