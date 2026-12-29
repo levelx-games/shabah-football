@@ -16,15 +16,15 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFini
 const send = (ws, m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 
 // ---- فيزياء الكورة ----
-const R = .17;          // نص قطر الكورة المرئية (34 سم) - مطابق للرسم
+const R = .35;          // نص قطر الكورة
 const G = 22;           // الجاذبية
 const AIR = .16;        // مقاومة الهوا (لكل ثانية)
 const ROLLFR = 2.6;     // احتكاك التدحرج على النجيلة
 const REST = .52;       // ارتداد الأرض
 const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار الكورة
 const POST_R = .15;     // نص قطر القايم
-const GOAL_H = 2.49;    // ارتفاع المرمى (مطابق للموديل)
-const GOAL_Z = 3.66;    // نص عرض المرمى (7.32م)
+const GOAL_H = 3;       // ارتفاع المرمى
+const GOAL_Z = 4;       // نص عرض المرمى
 const CLUBS = 40;                       // عدد الأندية اللي في اللعبة (نفس ترتيب القايمة عند العميل)
 const newPlayer = () => ({ club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
