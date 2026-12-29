@@ -129,14 +129,14 @@ function teamAI(r, side) {
   const t = r.t[side], b = r.b;
   let i1 = -1, d1 = 1e9, i2 = -1, d2 = 1e9;
   for (let i = 0; i < t.length; i++) {
-    const m = t[i]; if (m.ctl) continue;
+    const m = t[i]; if (m.ctl && !m.ai) continue;   // لاعبه هو اللي بيتحكم فيه؛ لاعيبه الكمبيوتر بيلعب بذكاء
     const d = Math.hypot(m.x - b.x, m.z - b.z);
     if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; } else if (d < d2) { d2 = d; i2 = i; }
   }
   const goalX = side ? -PX : PX;
   for (let i = 0; i < t.length; i++) {
     const m = t[i];
-    if (m.ctl) continue;
+    if (m.ctl && !m.ai) continue;
     const key = side * 100 + m.idx, own = b.by === key;
     let tx, tz;
     if (own) { tx = goalX; tz = clamp(b.z * .35, -9, 9); }
