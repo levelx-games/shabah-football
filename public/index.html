@@ -124,8 +124,7 @@ body:not(.ingame) #joy,body:not(.ingame) #knob,body:not(.ingame) .b,body:not(.in
 <div id="pick"><h2 id="pinfo">اختار فريقك</h2><div class="sub" id="psub"></div><div id="clubs"></div></div>
 <button class="b" id="r2">R2</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="GLTFLoader.js"></script>
-<script src="DRACOLoader.js"></script>
+
 <script>
 const $=id=>document.getElementById(id);
 let ws,me=0,S=null,sess=null,camOff=0,joy={x:0,y:0},sprint=false,ac,crowd,excite=0;
@@ -174,7 +173,6 @@ function sound(e){if(!ac||!e)return;if(e==='kick')tone(110,.12,'sine',.6);if(e==
 const ren=new THREE.WebGLRenderer({antialias:false});
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07101f);scene.fog=new THREE.Fog(0x07101f,50,130);
-const OLD=new THREE.Group();scene.add(OLD);
 const cam=new THREE.PerspectiveCamera(60,1,.1,250);
 function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,Math.max(.5,720/h)));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
  document.body.classList.toggle('portrait',h>w);try{hdrSize()}catch(e){}}
@@ -190,7 +188,7 @@ const box=(w,h,d,c,x,y,z,p,sh)=>mesh(new THREE.BoxGeometry(w,h,d),L(c),x,y,z,p,s
  for(let i=0;i<9000;i++){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(Math.random()*1024,Math.random()*640,2,3)}
  g.strokeStyle='#eee';g.lineWidth=3;g.strokeRect(X(-30),Z(-18),60*k,36*k);g.beginPath();g.moveTo(X(0),Z(-18));g.lineTo(X(0),Z(18));g.stroke();
  g.beginPath();g.arc(X(0),Z(0),6*k,0,7);g.stroke();[-30,20].forEach(x=>g.strokeRect(X(x),Z(-9),10*k,18*k));
- const m=mesh(new THREE.PlaneGeometry(64,40),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)}),0,0,0,OLD,false);m.rotation.x=-Math.PI/2;m.receiveShadow=true;window.__oldPitch=m})();
+ const m=mesh(new THREE.PlaneGeometry(64,40),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)}),0,0,0,scene,false);m.rotation.x=-Math.PI/2;m.receiveShadow=true})();
 
 // ---- الشبكة: بترجّ وتنتفخ لما الكورة تخبطها ----
 const nets=[];
@@ -200,38 +198,15 @@ function makeNet(side,kind,w,h,sw,sh,x,y,z,rx,ry){
  o.position.set(x,y,z);o.rotation.set(rx,ry,0);scene.add(o);
  const n={o,kind,side,base:g.attributes.position.array.slice(),amp:0,bulge:0,t:9,ix:0,iy:0};nets.push(n);return n;
 }
-// ---- الاستاد الجديد: موديل متدرّج على مقاس الملعب، بيتحمّل بعد أول رسم ----
-let PITCH_S=0.1, PITCH_Y=0, NEWST=null;
-(function loadStadium(){
- const go=()=>{ if(!window.THREE||!THREE.GLTFLoader)return;
-  const dl=new THREE.DRACOLoader(); dl.setDecoderPath('draco/gltf/');
-  const gl=new THREE.GLTFLoader(); gl.setDRACOLoader(dl);
-  gl.load('pitch.glb',g=>{
-   const m=g.scene; m.scale.setScalar(PITCH_S); m.position.y=PITCH_Y;
-   m.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=false;n.receiveShadow=true;if(n.material){n.material.toneMapped=true;n.material.side=THREE.DoubleSide}}});
-   scene.add(m); NEWST=m; OLD.visible=false; window.__st=m;
-  },undefined,e=>{});
- };
- if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2000});else setTimeout(go,1400);
-})();
-
-// ---- المرمى: موديل جاهز (7.32م عرض × 2.44م ارتفاع) على خط المرمى، بيتحمّل بعد أول رسم ----
-(function loadGoals(){
- const go=()=>{ if(!window.THREE||!THREE.GLTFLoader)return;
-  new THREE.GLTFLoader().load('goal.glb',g=>{
-   for(const s of[-1,1]){
-    const m=g.scene.clone(true);
-    m.position.set(s*30,0,0);m.rotation.y=(s>0?Math.PI:0);
-    m.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=false;if(n.material){n.material.side=THREE.DoubleSide;n.material.toneMapped=true}}});
-    scene.add(m);
-   }
-  },undefined,()=>{});
- };
- if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else setTimeout(go,1500);
-})();
 for(const s of[-1,1]){
- for(let t=0;t<4;t++){box(72,1.4,2,0x39404d,0,.7+t*1.4,s*(23+t*2),OLD,false);box(2,1.4,44,0x39404d,s*(36+t*2),.7+t*1.4,0,OLD,false)}
- for(const z of[-24,24]){box(.5,18,.5,0x777777,s*36,9,z,OLD,false);mesh(new THREE.BoxGeometry(4,2,.6),new THREE.MeshBasicMaterial({color:new THREE.Color(3.4,3.1,2.4)}),s*36,18,z,OLD,false).lookAt(0,0,0)}}
+ for(const z of[-4,4])box(.2,3,.2,0xffffff,s*30,1.5,z);
+ box(.2,.2,8.2,0xffffff,s*30,3,0);
+ makeNet(s,'back',8,3,12,5,s*31.25,1.5,0,0,s>0?-Math.PI/2:Math.PI/2);
+ makeNet(s,'top',8,1.25,12,3,s*30.62,3,-0,0,-Math.PI/2,0);
+ makeNet(s,'side',1.25,3,3,5,s*30.62,1.5,4,0,Math.PI);
+ makeNet(s,'side',1.25,3,3,5,s*30.62,1.5,-4,0,0);
+ for(let t=0;t<4;t++){box(72,1.4,2,0x39404d,0,.7+t*1.4,s*(23+t*2),scene,false);box(2,1.4,44,0x39404d,s*(36+t*2),.7+t*1.4,0,scene,false)}
+ for(const z of[-24,24]){box(.5,18,.5,0x777777,s*36,9,z,scene,false);mesh(new THREE.BoxGeometry(4,2,.6),new THREE.MeshBasicMaterial({color:new THREE.Color(3.4,3.1,2.4)}),s*36,18,z,scene,false).lookAt(0,0,0)}}
 
 // ---- لوحات إعلانات LED حوالين الملعب، بتتحرك زي الاستاد الحقيقي ----
 const adCan=(function(){const c=document.createElement('canvas');c.width=2048;c.height=128;const g=c.getContext('2d');
@@ -292,7 +267,7 @@ function netUpdate(dt){
  const o=new THREE.Object3D(),c=new THREE.Color();
  list.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();im.setMatrixAt(i,o.matrix);
   const r=Math.random();c.setHSL(r<.7?.58+Math.random()*.06:.08+Math.random()*.05,.35+Math.random()*.25,.22+Math.random()*.16);im.setColorAt(i,c)});
- im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;OLD.add(im);
+ im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;scene.add(im);
 })();
 // ---- الجمهور: ناس بجد، instanced، حركة خفيفة طول الماتش + هبة على الجون ----
 const crowdU={uTime:{value:0},uExcite:{value:0},uBall:{value:new THREE.Vector3(0,0,0)}};
@@ -353,7 +328,7 @@ function mergeParts(parts){
  }
  ib.instanceMatrix.needsUpdate=ih.instanceMatrix.needsUpdate=true;
  if(ib.instanceColor)ib.instanceColor.needsUpdate=true;if(ih.instanceColor)ih.instanceColor.needsUpdate=true;
- OLD.add(ib,ih);
+ scene.add(ib,ih);
 })();
 
 // ---- الأندية: أطقم + شعارات مرسومة (مش صور محمية) ----
@@ -490,21 +465,7 @@ function human(shirt,shorts,num){
  g.ph=0;g.prevA=0;g.lean=0;return g}
 const pl=[human(0xd62828,0xf2f2f2,9),human(0x1d5fd1,0x0b1b3a,10)],gk=[human(0xff8c42,0x1a1a1a,1),human(0x2ec4b6,0x111111,1)];
 const bc=document.createElement('canvas');bc.width=128;bc.height=64;const bg=bc.getContext('2d');bg.fillStyle='#fff';bg.fillRect(0,0,128,64);bg.fillStyle='#111';for(let i=0;i<14;i++){bg.beginPath();bg.arc((i%7)*19+(i>6?14:4),i>6?44:18,6,0,7);bg.fill()}
-const BALL_R=.17;   // نص قطر الكورة المرئية (34 سم)
-const ball=mesh(new THREE.SphereGeometry(BALL_R,16,12),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(bc)}),0,BALL_R,0);
-(function loadBall(){
- const go=()=>{ if(!window.THREE||!THREE.GLTFLoader)return;
-  new THREE.GLTFLoader().load('ball.glb',g=>{
-   const o=g.scene,box=new THREE.Box3().setFromObject(o),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
-   const d=Math.max(sz.x,sz.y,sz.z)||1,sc=(2*BALL_R)/d;
-   o.scale.setScalar(sc);o.position.set(-c.x*sc,-c.y*sc,-c.z*sc);
-   o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.frustumCulled=false;if(n.material){n.material.toneMapped=true;n.material.roughness=.55;n.material.metalness=0}}});
-   const w=new THREE.Group();w.add(o);
-   ball.geometry.dispose();ball.material.visible=false;ball.add(w);
-  },undefined,e=>{});
- };
- if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else setTimeout(go,1200);
-})();
+const ball=mesh(new THREE.SphereGeometry(.35,16,12),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(bc)}),0,.35,0);
 const ring=mesh(new THREE.RingGeometry(.7,.9,24),new THREE.MeshBasicMaterial({color:0xffee00}),0,.03,0,scene,false);ring.rotation.x=-Math.PI/2;
 // ---- HDR: بافر عائم + بلوم رخيص + تكييف الجودة لو الموبايل تعب ----
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -672,11 +633,7 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
    if(Math.abs(dz)>.22){o.rotation.z=dive*.85;P.armL.rotation.x=-2.3;P.armR.rotation.x=-2.3;P.thighL.rotation.x=.5*dive;P.thighR.rotation.x=-.5*dive}
    if(q.hold>0){P.armL.rotation.x=-2.4;P.armR.rotation.x=-2.4;P.foreL.rotation.x=-.9;P.foreR.rotation.x=-.9}
   });
-  const b=S.b,ox=ball.position.x,oz=ball.position.z,kb=1-Math.exp(-30*dt);
-  ball.position.x+=((b.x+(b.vx||0)*.04)-ox)*kb;ball.position.y+=(b.y-ball.position.y)*kb;ball.position.z+=((b.z+(b.vz||0)*.04)-oz)*kb;
-  const dx=ball.position.x-ox,dz=ball.position.z-oz;
-  ball.rotation.z-=dx/BALL_R;ball.rotation.x+=dz/BALL_R;
-  if(b.spin)ball.rotation.y+=b.spin*dt*2.2;}
+  const b=S.b,ox=ball.position.x,oz=ball.position.z;ball.position.x+=(b.x-ox)*k;ball.position.y+=(b.y-ball.position.y)*k;ball.position.z+=(b.z-oz)*k;ball.rotation.z-=(ball.position.x-ox)/.35;ball.rotation.x+=(ball.position.z-oz)/.35}
  if(!S){poseMenu(dt)}
  const m=pl[me].position;camOff*=cid===null?Math.exp(-.6*dt):1;ring.position.set(m.x,.03,m.z);
  // كاميرا برودكاست: من فوق خط التماس، بتلف ورا الكورة وتزوّم جوه الصندوق
