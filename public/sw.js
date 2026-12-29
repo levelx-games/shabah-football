@@ -1,6 +1,6 @@
 // بيخلي اللعبة تفتح فورًا من الكاش (شاشة البداية) وبعدين توصل بالسيرفر.
 // الصفحة نفسها بنجيبها من الشبكة الأول (1.2 ثانية)، ولو السيرفر نايم بنعرض النسخة المحفوظة.
-const CACHE = 'shabah-v3';
+const CACHE = 'shabah-v4';
 const CDN3 = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png',
   '/icon-512-maskable.png', '/apple-touch-icon.png', '/GLTFLoader.js', '/crests.png', '/leagues.png', '/ball.glb'];

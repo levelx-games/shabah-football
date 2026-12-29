@@ -25,10 +25,10 @@ const ROLLFR = 2.6;     // احتكاك التدحرج على النجيلة
 const REST = .52;       // ارتداد الأرض
 const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار الكورة
 const POST_R = .15;     // نص قطر القايم
-const GOAL_H = 3;       // ارتفاع المرمى
-const GOAL_Z = 4;       // نص عرض المرمى
-const PX = 52.5, PZ = 34;               // نص طول وعرض الملعب (105 × 68)
-const FORM = [[0,0],[-32,-23],[-32,-8],[-32,8],[-32,23],[-16,-17],[-16,0],[-16,17],[-4,-14],[-4,0],[-4,14]];
+const GOAL_H = 3.3;     // ارتفاع المرمى
+const GOAL_Z = 4.4;     // نص عرض المرمى
+const PX = 57, PZ = 36;                 // نص طول وعرض الملعب (114 × 72)
+const FORM = [[0,0],[-34.7,-24.4],[-34.7,-8.5],[-34.7,8.5],[-34.7,24.4],[-17.4,-18],[-17.4,0],[-17.4,18],[-4.3,-14.8],[-4.3,0],[-4.3,14.8]];
 const CLUBS = 40;                       // عدد الأندية اللي في اللعبة (نفس ترتيب القايمة عند العميل)
 const newPlayer = () => ({ num: 10, name: 'ياسين', club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
@@ -181,10 +181,10 @@ function memMove(r, m) {
   const sprint = s && m.st > 1 && l > .15;
   m.st = clamp(m.st + (sprint ? -19 : 12) * dt, 0, 100);
   // ---- وزن حقيقي: تعجيل وتتباطؤ، ونصف قطر لف بيعتمد على السرعة ----
-  const maxSp = m.stun > 0 ? 0 : (sprint ? 8.6 : 6.0);
+  const maxSp = m.stun > 0 ? 0 : (sprint ? 9.2 : 6.6);
   const sp0 = Math.hypot(m.vx, m.vz);
-  const accel = m.stun > 0 ? 0 : (sprint ? 7.2 : 9.4);          // مش بنوصل السرعة القصوى في لحظة
-  const decel = m.stun > 0 ? 26 : 8.2;                          // وبنقف بوزن، مش فجأة
+  const accel = m.stun > 0 ? 0 : (sprint ? 14.5 : 18);          // استجابة أسرع بكتير: السرعة القصوى في ~0.35 ثانية
+  const decel = m.stun > 0 ? 26 : 17;                           // ووقفة حاسمة من غير ما يزحلق
   let ax = x * maxSp - m.vx, az = z * maxSp - m.vz;
   const am = Math.hypot(ax, az), mx = (l > .1 ? accel : decel) * dt;
   if (am > mx && am > 0) { ax = ax / am * mx; az = az / am * mx; }
@@ -193,8 +193,8 @@ function memMove(r, m) {
     const target = Math.atan2(x, z);
     const d = ((target - m.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     const fast = Math.min(1, sp0 / Math.max(.001, maxSp));
-    let rate = (7.2 - 4.6 * fast) * (m.tk > 0 ? .35 : 1);        // كل ما تجري أسرع، اللف أوسع
-    if (Math.abs(d) > 1.9) rate *= .55;                          // لف ١٨٠ درجة: لازم تهدى الأول
+    let rate = (10.5 - 5.2 * fast) * (m.tk > 0 ? .35 : 1);       // كل ما تجري أسرع، اللف أوسع
+    if (Math.abs(d) > 1.9) rate *= .72;                          // لف ١٨٠ درجة: لازم تهدى الأول
     m.a += clamp(d, -rate * dt, rate * dt);
     if (Math.abs(d) > 1.9 && sp0 > 3.5) {                        // بيفرمّل بدل ما يلف زي الصاروخ
       const ns = Math.max(0, sp0 - 11 * dt);
