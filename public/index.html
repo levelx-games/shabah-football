@@ -648,9 +648,12 @@ function animate(o,dt){
  P.torso.rotation.y=-s*.12*jog;
  P.torso.rotation.x=-.05-.16*jog-.12*sprint;        // الميل لقدام مع السرعة
  P.head.rotation.x=.03+.08*jog;
- // اللف: الجسم بيميل جوه الحركة
- const lean=Math.max(-.45,Math.min(.45,-(o.dA||0)*.10*Math.min(1,v/6)));
- o.lean+=(lean-o.lean)*Math.min(1,dt*6);o.rotation.z=o.lean;
+ // اللف: الجسم بيميل جوه الحركة، وبيميل لقدام/ورا مع التعجيل والفرملة
+ const lean=Math.max(-.5,Math.min(.5,-(o.dA||0)*.085));
+ o.lean+=(lean-o.lean)*Math.min(1,dt*7);o.rotation.z=o.lean;
+ const acc=(v-(o.pv===undefined?v:o.pv))/Math.max(dt,.001);o.pv=v;
+ o.pitch=((o.pitch||0)+Math.max(-.10,Math.min(.10,-acc*.010))-((o.pitch||0))*.12);
+ P.torso.rotation.x+=(o.pitch||0);
  o.rotation.x*=Math.max(0,1-dt*8);
  // ضربة الكورة: تمهيد ثم متابعة، على قد قوة الشوت
  if(o.kickT!=null){o.kickT+=dt;
