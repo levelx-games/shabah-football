@@ -124,6 +124,7 @@ body:not(.ingame) #joy,body:not(.ingame) #knob,body:not(.ingame) .b,body:not(.in
 <div id="pick"><h2 id="pinfo">اختار فريقك</h2><div class="sub" id="psub"></div><div id="clubs"></div></div>
 <button class="b" id="r2">R2</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="GLTFLoader.js"></script>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -465,7 +466,21 @@ function human(shirt,shorts,num){
  g.ph=0;g.prevA=0;g.lean=0;return g}
 const pl=[human(0xd62828,0xf2f2f2,9),human(0x1d5fd1,0x0b1b3a,10)],gk=[human(0xff8c42,0x1a1a1a,1),human(0x2ec4b6,0x111111,1)];
 const bc=document.createElement('canvas');bc.width=128;bc.height=64;const bg=bc.getContext('2d');bg.fillStyle='#fff';bg.fillRect(0,0,128,64);bg.fillStyle='#111';for(let i=0;i<14;i++){bg.beginPath();bg.arc((i%7)*19+(i>6?14:4),i>6?44:18,6,0,7);bg.fill()}
-const ball=mesh(new THREE.SphereGeometry(.35,16,12),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(bc)}),0,.35,0);
+const BALL_R=.17;   // نص قطر الكورة المرئية (34 سم)
+const ball=mesh(new THREE.SphereGeometry(BALL_R,16,12),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(bc)}),0,BALL_R,0);
+(function loadBall(){
+ const go=()=>{ if(!window.THREE||!THREE.GLTFLoader)return;
+  new THREE.GLTFLoader().load('ball.glb',g=>{
+   const o=g.scene,box=new THREE.Box3().setFromObject(o),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
+   const d=Math.max(sz.x,sz.y,sz.z)||1,sc=(2*BALL_R)/d;
+   o.scale.setScalar(sc);o.position.set(-c.x*sc,-c.y*sc,-c.z*sc);
+   o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.frustumCulled=false;if(n.material){n.material.toneMapped=true;n.material.roughness=.55;n.material.metalness=0}}});
+   const w=new THREE.Group();w.add(o);
+   ball.geometry.dispose();ball.material.visible=false;ball.add(w);
+  },undefined,()=>{});
+ };
+ if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else setTimeout(go,1400);
+})();
 const ring=mesh(new THREE.RingGeometry(.7,.9,24),new THREE.MeshBasicMaterial({color:0xffee00}),0,.03,0,scene,false);ring.rotation.x=-Math.PI/2;
 // ---- HDR: بافر عائم + بلوم رخيص + تكييف الجودة لو الموبايل تعب ----
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -633,7 +648,10 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
    if(Math.abs(dz)>.22){o.rotation.z=dive*.85;P.armL.rotation.x=-2.3;P.armR.rotation.x=-2.3;P.thighL.rotation.x=.5*dive;P.thighR.rotation.x=-.5*dive}
    if(q.hold>0){P.armL.rotation.x=-2.4;P.armR.rotation.x=-2.4;P.foreL.rotation.x=-.9;P.foreR.rotation.x=-.9}
   });
-  const b=S.b,ox=ball.position.x,oz=ball.position.z;ball.position.x+=(b.x-ox)*k;ball.position.y+=(b.y-ball.position.y)*k;ball.position.z+=(b.z-oz)*k;ball.rotation.z-=(ball.position.x-ox)/.35;ball.rotation.x+=(ball.position.z-oz)/.35}
+  const b=S.b,ox=ball.position.x,oz=ball.position.z;
+  ball.position.x+=(b.x-ox)*k;ball.position.y+=(b.y-ball.position.y)*k;ball.position.z+=(b.z-oz)*k;
+  ball.rotation.z-=(ball.position.x-ox)/BALL_R;ball.rotation.x+=(ball.position.z-oz)/BALL_R;
+  if(b.spin)ball.rotation.y+=b.spin*dt*2.2}
  if(!S){poseMenu(dt)}
  const m=pl[me].position;camOff*=cid===null?Math.exp(-.6*dt):1;ring.position.set(m.x,.03,m.z);
  // كاميرا برودكاست: من فوق خط التماس، بتلف ورا الكورة وتزوّم جوه الصندوق
