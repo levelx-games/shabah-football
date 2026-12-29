@@ -636,18 +636,20 @@ function animate(o,dt){
  const P=o.parts,v=o.v||0;
  // مشية حسب السرعة: مشي / جري / عدو
  const walk=Math.min(1,v/2.6),jog=Math.min(1,Math.max(0,(v-2.2)/3.2)),sprint=Math.min(1,Math.max(0,(v-6)/3.2));
- const amp=.55*walk+.45*jog+.30*sprint;              // خطوة أطول بس أسرع في العدو
+ const amp=.62*walk+.50*jog+.42*sprint;
  const ph=o.ph,s=Math.sin(ph),c=Math.cos(ph);
- P.pelvis.position.y=.92+Math.abs(s)*(.030+.022*jog+.018*sprint)-.02*sprint;
- P.thighL.rotation.x=s*amp;P.thighR.rotation.x=-s*amp;
- P.shinL.rotation.x=Math.max(0,-s)*(.6+.75*jog+.35*sprint);P.shinR.rotation.x=Math.max(0,s)*(.6+.75*jog+.35*sprint);
- const armSw=amp*.92;
+ P.pelvis.position.y=.92+Math.abs(s)*(.028+.030*jog+.034*sprint)-.03*sprint;
+ P.thighL.rotation.x=s*amp+.10*jog+.16*sprint;P.thighR.rotation.x=-s*amp+.10*jog+.16*sprint;
+ P.shinL.rotation.x=Math.max(0,-s)*(.55+.95*jog+.85*sprint);P.shinR.rotation.x=Math.max(0,s)*(.55+.95*jog+.85*sprint);
+ P.shinL.rotation.x+=Math.max(0,s)*(.10+.30*sprint);P.shinR.rotation.x+=Math.max(0,-s)*(.10+.30*sprint);
+ const armSw=amp*.88;
  P.armL.rotation.x=-s*armSw;P.armR.rotation.x=s*armSw;
- P.armL.rotation.z=.05+.02*jog;P.armR.rotation.z=-.05-.02*jog;
- P.foreL.rotation.x=-.55-Math.max(0,s)*(.30+.25*jog);P.foreR.rotation.x=-.55-Math.max(0,-s)*(.30+.25*jog);
- P.torso.rotation.y=-s*.12*jog;
- P.torso.rotation.x=-.05-.16*jog-.12*sprint;        // الميل لقدام مع السرعة
- P.head.rotation.x=.03+.08*jog;
+ P.armL.rotation.z=.06+.03*jog;P.armR.rotation.z=-.06-.03*jog;
+ P.foreL.rotation.x=-.55-Math.max(0,s)*(.35+.30*jog+.25*sprint);
+ P.foreR.rotation.x=-.55-Math.max(0,-s)*(.35+.30*jog+.25*sprint);
+ P.torso.rotation.y=-s*.14*jog-.10*sprint;
+ P.torso.rotation.x=-.05-.18*jog-.16*sprint;
+ P.head.rotation.x=.03+.08*jog+.05*sprint-Math.abs(s)*.03;
  // اللف: الجسم بيميل جوه الحركة، وبيميل لقدام/ورا مع التعجيل والفرملة
  const lean=Math.max(-.5,Math.min(.5,-(o.dA||0)*.085));
  o.lean+=(lean-o.lean)*Math.min(1,dt*7);o.rotation.z=o.lean;
@@ -705,7 +707,7 @@ function loop(t){requestAnimationFrame(loop);if(last&&t-last<24)return;const dt=
  const tx=Math.max(-38,Math.min(38,bx*.62+m.x*.38)),tz=Math.max(-16,Math.min(16,bz*.32));
  const near=Math.max(0,1-Math.min(1,Math.abs(52.5-Math.abs(bx))/18));
  if(!S){camGoal.set(0,2.35,16.5);lookGoal.set(0,1.85,-6);}          // لقطة شاشة البداية: لاعبين والاستاد وراهم
- else{camGoal.set(tx,31-7*near,46-tz*.3);lookGoal.set(tx*.9,1.1,tz*.55);}
+ else{camGoal.set(tx,26.5-6*near,38.5-tz*.28);lookGoal.set(tx*.9,1.05,tz*.55);}
  cam.position.lerp(camGoal,1-Math.exp(-3.2*dt));look.lerp(lookGoal,1-Math.exp(-4.6*dt));cam.lookAt(look);
  ft=ft*.9+dt*1000*.1;frames++;
  // جودة ثابتة: 720p و40 فريم، والـ HDR والبلوم شغالين دايماً (مفيش تبديل تلقائي)
