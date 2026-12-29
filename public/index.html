@@ -725,13 +725,13 @@ function pickPlayer(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.
  for(const h of hits){let o=h.object;while(o&&pl.indexOf(o)<0)o=o.parent;if(o)return pl.indexOf(o)}return -1}
 function nearestToBall(){if(!S)return -1;const side=S.mi<10?0:1,lo=side*10,hi=lo+10;let best=-1,bd=1e9;
  for(let i=lo;i<hi;i++){if(i===S.mi)continue;const d=Math.hypot(S.p[i][0]-S.b.x,S.p[i][1]-S.b.z);if(d<bd){bd=d;best=i}}return best}
-$('sw').onpointerdown=e=>{e.preventDefault();audio();const i=nearestToBall();if(i>=0)send({t:'switch',i})};
+$('sw').onpointerdown=e=>{e.preventDefault();audio();const i=nearestToBall();if(i>=0)send({t:'switch',i:i%10})};
 let tapT=0,tapX=0,tapY=0,tapD=0;
 addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;tapD=performance.now();tapX=e.clientX;tapY=e.clientY});
 addEventListener('pointerup',e=>{if(e.target.tagName!=='CANVAS')return;
  if(performance.now()-tapD>260)return; if(Math.hypot(e.clientX-tapX,e.clientY-tapY)>18)return;
  const now=performance.now();
- if(now-tapT<340){const i=pickPlayer(e.clientX,e.clientY);if(i>=0&&S&&i!==S.mi)send({t:'switch',i});tapT=0}
+ if(now-tapT<340){window.__taps=(window.__taps||0)+1;const i=pickPlayer(e.clientX,e.clientY);if(i>=0&&S&&i!==S.mi)send({t:'switch',i:i%10});tapT=0}
  else tapT=now});
 $('mOnline').onclick=()=>{audio();show('menu');$('create').hidden=$('join').hidden=$('code').hidden=false;$('info').textContent='ماتش 1 ضد 1 أونلاين'};
 $('mAI').onclick=()=>{audio();show('diff')};
