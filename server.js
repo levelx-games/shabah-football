@@ -25,13 +25,32 @@ const CURVE = .16;      // تأثير اللفة (الكرڤ) على مسار ا
 const POST_R = .15;     // نص قطر القايم
 const GOAL_H = 3;       // ارتفاع المرمى
 const GOAL_Z = 4;       // نص عرض المرمى
+const PX = 52.5, PZ = 34;               // نص طول وعرض الملعب (105 × 68)
+const FORM = [[0,0],[-32,-23],[-32,-8],[-32,8],[-32,23],[-16,-17],[-16,0],[-16,17],[-4,-14],[-4,0],[-4,14]];
 const CLUBS = 40;                       // عدد الأندية اللي في اللعبة (نفس ترتيب القايمة عند العميل)
 const newPlayer = () => ({ num: 10, name: 'ياسين', club: null, picked: false, token: crypto.randomUUID(), ws: null, x: 0, z: 0, a: 0, vx: 0, vz: 0, v: 0, st: 100, stun: 0, cd: 0, kick: 0, tk: 0, lost: 0, touch: 0, r2: 0, in: { x: 0, z: 0, s: false } });
 
+function mkMem(side, idx) { const m = newPlayer(); m.side = side; m.idx = idx; m.ctl = false; return m; }
+function buildTeams(r) {
+  if (r.t) return;
+  const old = [r.p[0], r.p[1]];
+  r.t = [0, 1].map(side => { const t = []; for (let i = 1; i < 11; i++) t.push(mkMem(side, i)); return t; });
+  for (const side of [0, 1]) {
+    const m = r.t[side][8], o = old[side] || {};
+    m.ws = o.ws || null; m.token = o.token; m.club = o.club; m.picked = o.picked;
+    m.ai = o.ai; m.num = o.num; m.name = o.name; m.lost = o.lost || 0;
+    m.ctl = true; r.p[side] = m;
+  }
+}
 function kickoff(r, side) {
-  r.p.forEach((p, i) => p && Object.assign(p, { x: i ? 7 : -7, z: 0, a: i ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, v: 0, stun: 0 }));
-  if (side !== undefined) { r.p[side].x = side ? 1.6 : -1.6; r.p[side].vx = 0; r.p[side].vz = 0; }
-  r.k = [{ x: -28.5, z: 0, hold: 0 }, { x: 28.5, z: 0, hold: 0 }];
+  buildTeams(r);
+  for (const t of r.t) for (const m of t) {
+    const f = FORM[m.idx];
+    m.x = m.side ? -f[0] : f[0]; m.z = m.side ? -f[1] : f[1];
+    m.vx = m.vz = m.v = 0; m.stun = 0; m.a = m.side ? -Math.PI / 2 : Math.PI / 2;
+  }
+  if (side !== undefined) { const m = r.p[side]; m.x = side ? 1.6 : -1.6; m.z = 0; m.vx = m.vz = 0; }
+  r.k = [{ x: -PX + 1.5, z: 0, hold: 0 }, { x: PX - 1.5, z: 0, hold: 0 }];
   r.b = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, lock: 0, by: -1 };
 }
 function phase(r, ph, t) { r.phase = ph; r.wait = t; }
@@ -41,10 +60,10 @@ function kick(r, p, i, dx, dz, speed, lift, spin) {
   Object.assign(r.b, { vx: dx / l * speed, vz: dz / l * speed, vy: lift, spin: spin || 0, lock: .32, by: i, y: Math.max(r.b.y, R + .02) });
   p.kick = .3; r.ev = 'kick';
 }
-function action(r, i, act, power, mod) {
-  const p = r.p[i], b = r.b; if (r.phase !== 'play' || p.stun > 0 || p.cd > 0) return;
+function action(r, m, act, power, mod) {
+  const p = m, b = r.b; if (r.phase !== 'play' || p.stun > 0 || p.cd > 0) return;
   const near = Math.hypot(b.x - p.x, b.z - p.z) < 1.9 && b.y < 1.8;
-  const fx = Math.sin(p.a), fz = Math.cos(p.a), gx = i ? -30 : 30;
+  const fx = Math.sin(p.a), fz = Math.cos(p.a), gx = m.side ? -PX : PX;
   if (act === 'shoot' && near) {
     const pw = clamp(Number.isFinite(power) ? power : .55, .1, 1);      // قوة من مدة الضغط
     let dx = fx, dz = fz;
@@ -75,9 +94,12 @@ function action(r, i, act, power, mod) {
     const dd = Math.hypot(tx - p.x, tz - p.z) || 1;
     kick(r, p, i, (tx - p.x) / dd, (tz - p.z) / dd, 15 + 9 * pw, .55, 0); p.cd = .34;
   } else if (act === 'tackle') {
-    p.tk = .4; p.cd = 1.1; const o = r.p[1 - i];
-    if (o && Math.hypot(o.x - p.x, o.z - p.z) < 2.2) { o.stun = .8; o.vx *= .3; o.vz *= .3; }
-    if (Math.hypot(b.x - p.x, b.z - p.z) < 2.4) kick(r, p, i, fx, fz, 9, .8, 0);
+    p.tk = .4; p.cd = 1.1;
+    const opp = (r.t ? r.t[1 - m.side] : []).concat(r.k && r.k[1 - m.side] ? [r.k[1 - m.side]] : []);
+    let best = null, bd = 1e9;
+    for (const o of opp) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } }
+    if (best && bd < 2.2) { best.stun = .8; best.vx *= .3; best.vz *= .3; }
+    if (Math.hypot(b.x - p.x, b.z - p.z) < 2.4) kick(r, p, m.side * 100 + m.idx, fx, fz, 9, .8, 0);
   }
 }
 // تصادم كورة مع أسطوانة (قايم/حارس)
@@ -103,53 +125,86 @@ function aiAim(p, ax, az, rate) {
   p.a += clamp(d, -rate * DT, rate * DT);
   return Math.abs(d);
 }
-function aiThink(r) {
-  const p = r.p[1], o = r.p[0], b = r.b;
-  if (!p || !o || p.stun > 0) return;
-  const L = AI_LEVELS[(r.ai && r.ai.level) | 0] || AI_LEVELS[1];
-  const GX = -30, OGX = 30;                       // مرمى الخصم / مرمانا
-  const bd = Math.hypot(b.x - p.x, b.z - p.z), od = Math.hypot(b.x - o.x, b.z - o.z);
-  const gdx = GX - b.x, gdz = -b.z, gl = Math.hypot(gdx, gdz) || 1;
-  p.aiT = (p.aiT || 0) - DT;
-  if (p.aiT <= 0) {                               // إعادة تقييم كل فترة (رد الفعل حسب الصعوبة)
-    p.aiT = L.react;
-    const mine = b.by === 1 || (b.lock <= 0 && bd < 2.2) || od > bd * 1.05;
-    p.aiMine = mine;
-    if (mine) {                                   // الكورة معايا: أقف وراها في اتجاه المرمى وأجري
-      p.aiTx = b.x - gdx / gl * .85; p.aiTz = b.z - gdz / gl * .85;
-    } else {                                      // الكورة مع الخصم: بينها وبين مرمانا
-      const ux = OGX - b.x, uz = -b.z, ul = Math.hypot(ux, uz) || 1;
-      p.aiTx = b.x + ux / ul * 1.7; p.aiTz = b.z + uz / ul * 1.7;
-      if (b.x < -2 && bd < od * 1.25) { p.aiTx = b.x - gdx / gl * .85; p.aiTz = b.z - gdz / gl * .85; } // ضغط عالي
-    }
-    if (b.by === 1) { p.aiTx = GX; p.aiTz = clamp(b.z * .4, -3, 3); }   // معايا الكورة: اتجاه المرمى
+function teamAI(r, side) {
+  const t = r.t[side], b = r.b;
+  let i1 = -1, d1 = 1e9, i2 = -1, d2 = 1e9;
+  for (let i = 0; i < t.length; i++) {
+    const m = t[i]; if (m.ctl) continue;
+    const d = Math.hypot(m.x - b.x, m.z - b.z);
+    if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; } else if (d < d2) { d2 = d; i2 = i; }
   }
-  // ---- الحركة ----
-  let dx = (p.aiTx === undefined ? b.x : p.aiTx) - p.x, dz = (p.aiTz === undefined ? b.z : p.aiTz) - p.z;
-  let dl = Math.hypot(dx, dz);
-  if (dl < .35) { dx = 0; dz = 0; dl = 0; }
-  const sprint = dl > 4.5 && p.st > 18;
-  const mag = L.spd * (p.aiMine ? 1 : .96);
-  p.in = { x: dl ? dx / dl * mag : 0, z: dl ? dz / dl * mag : 0, s: sprint };
-  // ---- القرارات ----
-  const goalAim = () => aiAim(p, GX - p.x, clamp(-b.z * .35, -3, 3) - p.z, 10);
-  const distGoal = Math.hypot(GX - p.x, -p.z);
-  if (bd < 1.55 && b.y < 1.7 && b.lock <= 0) {
-    const aligned = goalAim() < .35;
-    if (aligned && distGoal < L.shotR && p.cd <= 0) {
-      const pw = clamp(.42 + distGoal / 60 + (Math.random() - .5) * L.err, .3, .95);
-      action(r, 1, 'shoot', pw);
-      return;
+  const goalX = side ? -PX : PX;
+  for (let i = 0; i < t.length; i++) {
+    const m = t[i];
+    if (m.ctl) continue;
+    const key = side * 100 + m.idx, own = b.by === key;
+    let tx, tz;
+    if (own) { tx = goalX; tz = clamp(b.z * .35, -9, 9); }
+    else if (i === i1) { tx = b.x; tz = b.z; }
+    else if (i === i2) { tx = b.x * .6 + goalX * .25; tz = b.z * .6; }
+    else {
+      const f = FORM[m.idx], push = clamp(b.x * (side ? -1 : 1) * .34, -10, 18), slide = clamp(b.z * .3, -12, 12);
+      tx = clamp((side ? -f[0] : f[0]) + (side ? -push : push), -PX + 2, PX - 2);
+      tz = clamp((side ? -f[1] : f[1]) + slide, -PZ + 2, PZ - 2);
     }
-    const blocked = Math.hypot(o.x - p.x, o.z - p.z) < 3 && (o.x - p.x) * gdx + (o.z - p.z) * gdz > 0;
-    if (blocked && p.cd <= 0 && Math.random() < L.tackle * .5) {         // يتزنق: يباصي بعيد عن الخصم
-      const side = (o.z > p.z) ? -1 : 1;
-      aiAim(p, gdx / gl, gdz / gl + side * 1.1, 14);
-      action(r, 1, 'pass', .5);
-      return;
+    const dx = tx - m.x, dz = tz - m.z, dl = Math.hypot(dx, dz) || 1;
+    const mag = Math.min(1, dl / 1.6) * (own ? 1 : (dl > 5 ? .95 : .78));
+    m.in = { x: dx / dl * mag, z: dz / dl * mag, s: dl > 7 && m.st > 22 };
+    // ---- قرارات بالكورة ----
+    if (own && b.lock <= 0 && m.cd <= 0 && (m.aiT = (m.aiT || 0) - DT) <= 0) {
+      m.aiT = .18;
+      const dg = Math.hypot(goalX - m.x, b.z), gdx = goalX - m.x, gdz = -b.z;
+      const gl = Math.hypot(gdx, gdz) || 1;
+      m.a = Math.atan2(gdx / gl, gdz / gl);
+      if (dg < 30 && Math.random() < .35) action(r, m, 'shoot', clamp(.4 + dg / 70, .3, .95));
+      else if (Math.random() < .06) action(r, m, 'pass', .55);
+    }
+    // ---- استخلاص ----
+    const opp = r.t[1 - side];
+    for (const o of opp) {
+      if (b.by === (1 - side) * 100 + o.idx && Math.hypot(o.x - m.x, o.z - m.z) < 1.5 && m.cd <= 0 && Math.random() < .02) {
+        action(r, m, 'tackle');
+        break;
+      }
     }
   }
-  if (!p.aiMine && b.by === 0 && Math.hypot(o.x - p.x, o.z - p.z) < 1.9 && p.cd <= 0 && Math.random() < L.tackle * .35) action(r, 1, 'tackle');
+}
+function memMove(r, m) {
+  const b = r.b, dt = DT;
+  m.cd -= dt; m.kick -= dt; m.tk -= dt; m.stun -= dt;
+  let { x, z, s } = m.in; const l0 = Math.hypot(x, z); if (l0 > 1) { x /= l0; z /= l0; }
+  const l = Math.min(1, l0);
+  const sprint = s && m.st > 1 && l > .15;
+  m.st = clamp(m.st + (sprint ? -19 : 12) * dt, 0, 100);
+  const maxSp = m.stun > 0 ? 0 : (sprint ? 9.6 : 6.3), accel = m.stun > 0 ? 0 : (sprint ? 14 : 24);
+  let ax = x * maxSp - m.vx, az = z * maxSp - m.vz; const am = Math.hypot(ax, az), mx = accel * dt;
+  if (am > mx && am > 0) { ax = ax / am * mx; az = az / am * mx; }
+  m.vx += ax; m.vz += az;
+  if (l < .1) { const sp = Math.hypot(m.vx, m.vz), ns = Math.max(0, sp - 13 * dt); if (sp > 0) { m.vx *= ns / sp; m.vz *= ns / sp; } }
+  if (l > .1) {
+    const target = Math.atan2(x, z), rate = (sprint ? 5 : 8.5) * (m.tk > 0 ? .3 : 1);
+    const d = ((target - m.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    m.a += clamp(d, -rate * dt, rate * dt);
+  }
+  let mvx = m.vx * dt, mvz = m.vz * dt;
+  if (m.tk > 0) { mvx += Math.sin(m.a) * 7 * dt; mvz += Math.cos(m.a) * 7 * dt; }
+  m.x = clamp(m.x + mvx, -PX, PX); m.z = clamp(m.z + mvz, -PZ, PZ);
+  m.v = Math.hypot(m.vx, m.vz);
+  const key = m.side * 100 + m.idx;
+  const dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz);
+  const push = m.r2 ? 1.5 : (m.in.s ? 1.02 : .78);
+  if (b.lock <= 0 && m.stun <= 0 && b.y < 1.3 && d < (m.r2 ? 1.95 : 1.3)) {
+    const tx = m.x + Math.sin(m.a) * push, tz = m.z + Math.cos(m.a) * push;
+    const g = m.r2 ? 7.5 : 10.5;
+    b.vx = (tx - b.x) * g + m.vx * (m.r2 ? 1.4 : 1.12); b.vz = (tz - b.z) * g + m.vz * (m.r2 ? 1.4 : 1.12);
+    b.by = key; b.spin *= .5; m.touch = .12;
+  } else if (b.lock <= 0 && m.stun <= 0 && b.by !== key && b.y < 1.7 && d < 2.05) {
+    const sp = Math.hypot(b.vx, b.vz);
+    if (sp > 6) {
+      b.vx = b.vx * .32 + Math.sin(m.a) * 1.5; b.vz = b.vz * .32 + Math.cos(m.a) * 1.5;
+      b.vy *= .25; b.y = Math.min(b.y, R + .05); b.by = key; m.touch = .18;
+    }
+  }
 }
 
 function step(r) {
@@ -171,51 +226,13 @@ function step(r) {
     else { r.phase = 'play'; r.ev = 'whistle'; }
     return;
   }
-  if (r.ai) aiThink(r);
+
   if ((r.time -= DT) <= 0) { r.time = 0; r.ev = 'whistle'; return r.half === 1 ? phase(r, 'half', 5) : phase(r, 'end', 0); }
   const b = r.b;
 
-  // ---- اللاعبين: تعجيل وتباطؤ وعزم ودوران متأخر ----
-  r.p.forEach((p, i) => {
-    p.cd -= DT; p.kick -= DT; p.tk -= DT; p.stun -= DT;
-    let { x, z, s } = p.in; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-    const sprint = s && p.st > 1 && l > .15;
-    p.st = clamp(p.st + (sprint ? -19 : 12) * DT, 0, 100);
-    const maxSp = p.stun > 0 ? 0 : (sprint ? 9.6 : 6.3);
-    const accel = p.stun > 0 ? 0 : (sprint ? 14 : 24);          // الجري أسرع بس أقل تحكم
-    const dvx = x * maxSp, dvz = z * maxSp;
-    let ax = dvx - p.vx, az = dvz - p.vz; const am = Math.hypot(ax, az), maxDv = accel * DT;
-    if (am > maxDv && am > 0) { ax = ax / am * maxDv; az = az / am * maxDv; }
-    p.vx += ax; p.vz += az;
-    if (l < .1) {                                                // العزم: مفيش وقوف فجائي
-      const sp = Math.hypot(p.vx, p.vz), ns = Math.max(0, sp - 13 * DT);
-      if (sp > 0) { p.vx *= ns / sp; p.vz *= ns / sp; }
-    }
-    if (l > .1) {                                                // دوران متأخر
-      const target = Math.atan2(x, z), rate = (sprint ? 5 : 8.5) * (p.tk > 0 ? .3 : 1);
-      const d = ((target - p.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      p.a += clamp(d, -rate * DT, rate * DT);
-    }
-    let mx = p.vx * DT, mz = p.vz * DT;
-    if (p.tk > 0) { mx += Math.sin(p.a) * 7 * DT; mz += Math.cos(p.a) * 7 * DT; }
-    p.x = clamp(p.x + mx, -30, 30); p.z = clamp(p.z + mz, -18, 18);
-    p.v = Math.hypot(p.vx, p.vz);
-    // مراوغة: الكورة تفضل قدام رجلك وتاخد من سرعتك
-    const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz);
-    const push = p.r2 ? 1.5 : (p.in.s ? 1.02 : .78);                     // R2 مع الجري: الكورة أبعد قدامه
-    if (b.lock <= 0 && p.stun <= 0 && b.y < 1.3 && d < (p.r2 ? 1.95 : 1.3)) {
-      const tx = p.x + Math.sin(p.a) * push, tz = p.z + Math.cos(p.a) * push;
-      const g = p.r2 ? 7.5 : 10.5;
-      b.vx = (tx - b.x) * g + p.vx * (p.r2 ? 1.4 : 1.12); b.vz = (tz - b.z) * g + p.vz * (p.r2 ? 1.4 : 1.12);
-      b.by = i; b.spin *= .5; p.touch = .12;
-    } else if (b.lock <= 0 && p.stun <= 0 && b.by !== i && b.y < 1.7 && d < 2.05) {
-      const sp = Math.hypot(b.vx, b.vz);
-      if (sp > 6) {                                                       // لمسة أولى: يهدّي الكورة بدل ما ترتد منه
-        b.vx = b.vx * .32 + Math.sin(p.a) * 1.5; b.vz = b.vz * .32 + Math.cos(p.a) * 1.5;
-        b.vy *= .25; b.y = Math.min(b.y, R + .05); b.by = i; p.touch = .18;
-      }
-    }
-  });
+  // ---- 22 لاعب: اللي بيتحكم فيهم المستخدم بالإنبوت، والباقي ذكاء الفريق ----
+  for (const side of [0, 1]) teamAI(r, side);
+  for (const side of [0, 1]) for (const m of r.t[side]) memMove(r, m);
 
   // ---- الحراس ----
   r.k.forEach((k, i) => {
@@ -227,14 +244,14 @@ function step(r) {
       return;
     }
     const coming = b.vx * side > 4, t = coming ? clamp((k.x - b.x) / b.vx, 0, 1) : 0;
-    const tz = clamp(coming ? b.z + b.vz * t : b.z * .5, -3.6, 3.6);
-    k.z += clamp(tz - k.z, -6.2 * DT, 6.2 * DT);
-    const tx = side * (Math.abs(b.x - side * 30) < 8 && Math.abs(b.z) < 6 ? 27.5 : 28.8);
+    const tz = clamp(coming ? b.z + b.vz * t : b.z * .5, -GOAL_Z + .4, GOAL_Z - .4);
+    k.z += clamp(tz - k.z, -7 * DT, 7 * DT);
+    const deep = Math.abs(b.x - side * PX) < 12 && Math.abs(b.z) < 8;
+    const tx = side * (deep ? PX - 2.5 : PX - 1.2);
     k.x += clamp(tx - k.x, -4 * DT, 4 * DT);
-    // الحارس يصد الكورة (مش بتمر منه)
     if (b.lock <= 0 && hitCylinder(b, k.x, k.z, .55, 2.5, .55)) {
       b.vx += side * 2.5; b.vy = Math.max(b.vy, 1.5);
-      if (Math.hypot(b.vx, b.vz) < 9 && Math.hypot(b.x - k.x, b.z - k.z) < 1.2) k.hold = 1.2;   // مسكها
+      if (Math.hypot(b.vx, b.vz) < 9 && Math.hypot(b.x - k.x, b.z - k.z) < 1.2) k.hold = 1.2;
       r.ev = 'kick';
     }
   });
@@ -272,16 +289,16 @@ function ballStep(r, inGoal) {
     const sp = Math.hypot(b.vx, b.vz);
     if (sp > 0) { const ns = Math.max(0, sp - ROLLFR * DT * (1 + sp * .015)); b.vx *= ns / sp; b.vz *= ns / sp; }
   }
-  if (Math.abs(b.z) > 18) { b.z = Math.sign(b.z) * 18; b.vz *= -.6; b.vx *= .9; }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) hitCylinder(b, sx * 30, sz * GOAL_Z, POST_R, GOAL_H + .2, .5);
+  if (Math.abs(b.z) > PZ) { b.z = Math.sign(b.z) * PZ; b.vz *= -.6; b.vx *= .9; }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) hitCylinder(b, sx * PX, sz * GOAL_Z, POST_R, GOAL_H + .2, .5);
   for (const sx of [-1, 1]) {
-    if (Math.abs(b.x - sx * 30) < R + POST_R && Math.abs(b.z) < GOAL_Z && Math.abs(b.y - GOAL_H) < R + POST_R) {
+    if (Math.abs(b.x - sx * PX) < R + POST_R && Math.abs(b.z) < GOAL_Z && Math.abs(b.y - GOAL_H) < R + POST_R) {
       b.y = GOAL_H + (b.y > GOAL_H ? R + POST_R : -(R + POST_R)); b.vy *= -.5;
     }
   }
   // الشبكة: الكورة تتصادم معاها وتحركها (والحدث بيتبعت للاتنين عشان نفس الحركة)
   const side = b.x > 0 ? 1 : -1, ax = Math.abs(b.x);
-  if (ax > 30 && ax < 30 + GOAL_D + .6) {
+  if (ax > PX && ax < PX + GOAL_D + .6) {
     const inMouth = Math.abs(b.z) < GOAL_Z && b.y < GOAL_H;
     const hit = (kind, py, pz) => {
       const v = Math.hypot(b.vx, b.vy, b.vz);
@@ -301,9 +318,9 @@ function ballStep(r, inGoal) {
     else { b.x = Math.sign(b.x) * 30; b.vx *= -.6; b.vz *= .9; }
   }
 }
-const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev,
+const state = r => ({ t: 's', ph: r.phase, h: r.half, time: Math.ceil(r.time), sc: r.score, ev: r.ev, mi: (r.t && r.p[0]) ? r.p[0].side * 10 + r.p[0].idx - 1 : 0,
   on: r.p.map(p => !!(p && (p.ws || p.ai))), mode: r.solo ? 'solo' : 'online', lvl: r.ai ? r.ai.level : -1, cl: r.p.map(p => p ? p.club : null), pk: r.p.map(p => !!(p && p.picked)), b: r.b, k: r.k, nh: r.nh || null, gs: r.gs || null,
-  p: r.p.map(p => p && { x: p.x, z: p.z, a: p.a, v: p.v, st: p.st, kick: p.kick > 0, tk: p.tk > 0, stun: p.stun > 0, tch: p.touch > 0 }) });
+  p: r.t ? [].concat(r.t[0], r.t[1]).map(m => [+m.x.toFixed(2), +m.z.toFixed(2), +m.a.toFixed(2), +m.v.toFixed(1), m.st | 0]) : [] });
 
 let n = 0;
 setInterval(() => {
