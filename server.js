@@ -134,6 +134,7 @@ function teamAI(r, side) {
     if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; } else if (d < d2) { d2 = d; i2 = i; }
   }
   const goalX = side ? -PX : PX;
+  const lvl = (r.ai && AI_LEVELS[r.ai.level | 0]) || AI_LEVELS[1];
   for (let i = 0; i < t.length; i++) {
     const m = t[i];
     if (m.ctl && !m.ai) continue;
@@ -148,7 +149,7 @@ function teamAI(r, side) {
       tz = clamp((side ? -f[1] : f[1]) + slide, -PZ + 2, PZ - 2);
     }
     const dx = tx - m.x, dz = tz - m.z, dl = Math.hypot(dx, dz) || 1;
-    const mag = Math.min(1, dl / 1.6) * (own ? 1 : (dl > 5 ? .95 : .78));
+    const mag = Math.min(1, dl / 1.6) * (own ? 1 : (dl > 5 ? .95 : .78)) * lvl.spd;
     m.in = { x: dx / dl * mag, z: dz / dl * mag, s: dl > 7 && m.st > 22 };
     // ---- قرارات بالكورة ----
     if (own && b.lock <= 0 && m.cd <= 0 && (m.aiT = (m.aiT || 0) - DT) <= 0) {
@@ -156,8 +157,9 @@ function teamAI(r, side) {
       const dg = Math.hypot(goalX - m.x, b.z), gdx = goalX - m.x, gdz = -b.z;
       const gl = Math.hypot(gdx, gdz) || 1;
       m.a = Math.atan2(gdx / gl, gdz / gl);
-      if (dg < 30 && Math.random() < .35) action(r, m, 'shoot', clamp(.4 + dg / 70, .3, .95));
-      else if (Math.random() < .06) action(r, m, 'pass', .55);
+      const shootP = lvl.name === 'easy' ? .10 : lvl.name === 'hard' ? .40 : .24;
+      if (dg < lvl.shotR && Math.random() < shootP) action(r, m, 'shoot', clamp(.4 + dg / 70, .3, .95));
+      else if (Math.random() < .05) action(r, m, 'pass', .55);
     }
     // ---- استخلاص ----
     const opp = r.t[1 - side];
