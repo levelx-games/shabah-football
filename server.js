@@ -77,22 +77,22 @@ function action(r, m, act, power, mod) {
     if (mod) {                                                           // R2: ضربة مقصوصة (فينيس) - أهدى وأكتر لفة
       speed *= .76; lift *= .62; spin = clamp(spin * 1.9 + (p.z > 0 ? -.8 : .8), -3, 3); p.cd = .38;
     }
-    kick(r, p, i, dx, dz, speed, lift, spin); p.cd = mod ? .38 : .42;
+    kick(r, p, m.side * 100 + m.idx, dx, dz, speed, lift, spin); p.cd = mod ? .38 : .42;
   } else if (act === 'pass' && near) {
-    const own = r.k[i], kx = own.x - p.x, kz = own.z - p.z, kd = Math.hypot(kx, kz) || 1;
+    const own = r.k[m.side], kx = own.x - p.x, kz = own.z - p.z, kd = Math.hypot(kx, kz) || 1;
     const toKeeper = (kx * fx + kz * fz) / kd > .6;
-    const tx = toKeeper ? own.x : p.x + fx * 14, tz = toKeeper ? own.z : clamp(p.z + fz * 14, -17, 17);
+    const tx = toKeeper ? own.x : p.x + fx * 14, tz = toKeeper ? own.z : clamp(p.z + fz * 14, -PZ + 1, PZ - 1);
     const d = Math.hypot(tx - p.x, tz - p.z) || 1;
     let spd = clamp(Math.sqrt(2 * ROLLFR * d) * 1.15, 7, 21);            // الباس على قد المسافة
     let lf = d > 15 ? 1.5 : .35;
     if (mod) { spd = Math.min(26, spd * 1.3); lf = .15; }                 // R2: باصة مشدودة على الأرض
-    kick(r, p, i, (tx - p.x) / d, (tz - p.z) / d, spd, lf, 0); p.cd = .3;
+    kick(r, p, m.side * 100 + m.idx, (tx - p.x) / d, (tz - p.z) / d, spd, lf, 0); p.cd = .3;
   } else if (act === 'through' && near) {                                // بينية: في المسافة قدامه
     const pw = clamp(Number.isFinite(power) ? power : .55, .1, 1);
     const d = 15 + 13 * pw;
-    const tx = clamp(p.x + fx * d, -29, 29), tz = clamp(p.z + fz * d, -17, 17);
+    const tx = clamp(p.x + fx * d, -PX + 1, PX - 1), tz = clamp(p.z + fz * d, -PZ + 1, PZ - 1);
     const dd = Math.hypot(tx - p.x, tz - p.z) || 1;
-    kick(r, p, i, (tx - p.x) / dd, (tz - p.z) / dd, 15 + 9 * pw, .55, 0); p.cd = .34;
+    kick(r, p, m.side * 100 + m.idx, (tx - p.x) / dd, (tz - p.z) / dd, 15 + 9 * pw, .55, 0); p.cd = .34;
   } else if (act === 'tackle') {
     p.tk = .4; p.cd = 1.1;
     const opp = (r.t ? r.t[1 - m.side] : []).concat(r.k && r.k[1 - m.side] ? [r.k[1 - m.side]] : []);
