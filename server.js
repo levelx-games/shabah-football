@@ -352,7 +352,7 @@ setInterval(() => {
   n++;
   for (const [code, r] of rooms) {
     step(r);
-    if (n % 2 === 0 || r.ev || r.nh) { const m = state(r); r.p.forEach(p => p && send(p.ws, m)); r.ev = null; r.nh = null; }
+    if (n % 2 === 0 || r.ev || r.nh) { const m = state(r); r.p.forEach(p => p && send(p.ws, Object.assign({}, m, { mi: p.side * 10 + p.idx - 1 }))); r.ev = null; r.nh = null; }
     if (r.p.some(p => p && !p.ws && !p.ai && Date.now() - p.lost > 240000)) { r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete(code); }
   }
 }, 1000 * DT);
