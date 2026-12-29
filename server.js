@@ -176,15 +176,26 @@ function memMove(r, m) {
   const l = Math.min(1, l0);
   const sprint = s && m.st > 1 && l > .15;
   m.st = clamp(m.st + (sprint ? -19 : 12) * dt, 0, 100);
-  const maxSp = m.stun > 0 ? 0 : (sprint ? 9.6 : 6.3), accel = m.stun > 0 ? 0 : (sprint ? 14 : 24);
-  let ax = x * maxSp - m.vx, az = z * maxSp - m.vz; const am = Math.hypot(ax, az), mx = accel * dt;
+  // ---- وزن حقيقي: تعجيل وتتباطؤ، ونصف قطر لف بيعتمد على السرعة ----
+  const maxSp = m.stun > 0 ? 0 : (sprint ? 8.6 : 6.0);
+  const sp0 = Math.hypot(m.vx, m.vz);
+  const accel = m.stun > 0 ? 0 : (sprint ? 7.2 : 9.4);          // مش بنوصل السرعة القصوى في لحظة
+  const decel = m.stun > 0 ? 26 : 8.2;                          // وبنقف بوزن، مش فجأة
+  let ax = x * maxSp - m.vx, az = z * maxSp - m.vz;
+  const am = Math.hypot(ax, az), mx = (l > .1 ? accel : decel) * dt;
   if (am > mx && am > 0) { ax = ax / am * mx; az = az / am * mx; }
   m.vx += ax; m.vz += az;
-  if (l < .1) { const sp = Math.hypot(m.vx, m.vz), ns = Math.max(0, sp - 13 * dt); if (sp > 0) { m.vx *= ns / sp; m.vz *= ns / sp; } }
   if (l > .1) {
-    const target = Math.atan2(x, z), rate = (sprint ? 5 : 8.5) * (m.tk > 0 ? .3 : 1);
+    const target = Math.atan2(x, z);
     const d = ((target - m.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const fast = Math.min(1, sp0 / Math.max(.001, maxSp));
+    let rate = (7.2 - 4.6 * fast) * (m.tk > 0 ? .35 : 1);        // كل ما تجري أسرع، اللف أوسع
+    if (Math.abs(d) > 1.9) rate *= .55;                          // لف ١٨٠ درجة: لازم تهدى الأول
     m.a += clamp(d, -rate * dt, rate * dt);
+    if (Math.abs(d) > 1.9 && sp0 > 3.5) {                        // بيفرمّل بدل ما يلف زي الصاروخ
+      const ns = Math.max(0, sp0 - 11 * dt);
+      if (sp0 > 0) { m.vx *= ns / sp0; m.vz *= ns / sp0; }
+    }
   }
   let mvx = m.vx * dt, mvz = m.vz * dt;
   if (m.tk > 0) { mvx += Math.sin(m.a) * 7 * dt; mvz += Math.cos(m.a) * 7 * dt; }
