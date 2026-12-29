@@ -310,7 +310,7 @@ setInterval(() => {
   for (const [code, r] of rooms) {
     step(r);
     if (n % 2 === 0 || r.ev || r.nh) { const m = state(r); r.p.forEach(p => p && send(p.ws, m)); r.ev = null; r.nh = null; }
-    if (r.p.some(p => p && !p.ws && !p.ai && Date.now() - p.lost > 60000)) { r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete(code); }
+    if (r.p.some(p => p && !p.ws && !p.ai && Date.now() - p.lost > 240000)) { r.p.forEach(p => p && send(p.ws, { t: 'closed' })); rooms.delete(code); }
   }
 }, 1000 * DT);
 
@@ -318,7 +318,7 @@ wss.on('connection', ws => {
   let r, i;
   const join = (room, idx, code) => { r = room; i = idx; const p = r.p[i]; if (p.ws && p.ws !== ws) p.ws.close(); p.ws = ws; send(ws, { t: 'joined', code, i, token: p.token }); };
   const err = m => send(ws, { t: 'error', m });
-  ws.alive = true; ws.on('pong', () => ws.alive = true); ws.on('error', () => {});
+  ws.alive = true; ws.miss = 0; ws.on('pong', () => { ws.alive = true; ws.miss = 0; }); ws.on('error', () => {});
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m) return;
     if (r && ![...rooms.values()].includes(r)) { r = null; i = undefined; }   // الغرفة اتقفلت: نفضّي الجلسة
@@ -356,5 +356,9 @@ wss.on('connection', ws => {
   });
   ws.on('close', () => { if (r && r.p[i].ws === ws) Object.assign(r.p[i], { ws: null, lost: Date.now(), in: { x: 0, z: 0, s: false }, vx: 0, vz: 0 }); });
 });
-setInterval(() => wss.clients.forEach(ws => { if (!ws.alive) return ws.terminate(); ws.alive = false; ws.ping(); }), 5000);
+setInterval(() => wss.clients.forEach(ws => {
+  if (!ws.alive) { ws.miss = (ws.miss || 0) + 1; if (ws.miss >= 3) return ws.terminate(); }
+  else ws.miss = 0;
+  ws.alive = false; try { ws.ping(); } catch (e) {}
+}), 25000);
 server.listen(process.env.PORT || 3000, () => console.log('SHABAH FOOTBALL http://localhost:' + (process.env.PORT || 3000)));
