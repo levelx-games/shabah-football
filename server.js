@@ -10,6 +10,8 @@ app.use((req,res,next)=>{
       res.setHeader('Content-Type',/\.glb$/.test(req.path)?'model/gltf-binary':'application/javascript');
       res.end(z);});});});
 app.use(express.static(__dirname + '/public'));
+// فحص سريع للسيرفر: بيرجع فورًا عشان يفضل صاحي (keepalive)
+app.get('/health', (req, res) => { res.set('Cache-Control', 'no-store'); res.type('text/plain').send('ok'); });
 const server = http.createServer(app), wss = new WebSocketServer({ server, maxPayload: 1024 });
 const HALF = +process.env.HALF_SECONDS || 120, DT = 1 / 60, rooms = new Map();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFinite(v) ? clamp(v, -1, 1) : 0;
