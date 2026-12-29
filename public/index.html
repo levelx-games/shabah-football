@@ -159,7 +159,7 @@ function wake(on){
  if(!wke)return;
  if(on){wke.classList.remove('off');
   if(!wtick){wt0=Date.now();wtick=setInterval(()=>{const s=Math.max(0,Math.round((Date.now()-wt0)/1000));
-   wkt.textContent=s<3?'بنوصّل بالسيرفر…':(s<22?'السيرفر كان نايم وبنصحّيه… '+s+' ث':'لسه بيصحى، استحمل شوية… '+s+' ث');},500);}}
+   wkt.textContent=s<3?'بنوصّل بالسيرفر…':(s<22?'السيرفر كان نايم وبنصحّيه… '+s+' ث':(s<45?'لسه بيصحى… '+s+' ث':'أول فتحة بتاخد لحد دقيقة… '+s+' ث'));},500);}}
  else{wke.classList.add('off');clearInterval(wtick);wtick=null;}
 }
 wake(true);
