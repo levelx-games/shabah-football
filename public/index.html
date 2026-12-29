@@ -470,7 +470,7 @@ function numTex(n,col){const c=document.createElement('canvas');c.width=c.height
 function limb(par,x,y,len,rad,c,rad2){const j=new THREE.Group();j.position.set(x,y,0);par.add(j);
  const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad2||rad,len,6),L(c));m.position.y=-len/2;m.castShadow=true;j.add(m);return j}
 function human(shirt,shorts,num,lite){
- const g=new THREE.Group();scene.add(g);g.rotation.order='YXZ';
+ const g=new THREE.Group();scene.add(g);g.rotation.order='YXZ';g.scale.setScalar(1.15);
  const skin=0xc68a62, sock=shirt;
  const pelvis=new THREE.Group();pelvis.position.y=.92;g.add(pelvis);
  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.235,.25,.22,8),L(shorts));sh.position.y=.02;sh.castShadow=true;pelvis.add(sh);
