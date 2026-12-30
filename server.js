@@ -422,3 +422,13 @@ setInterval(() => wss.clients.forEach(ws => {
   ws.alive = false; try { ws.ping(); } catch (e) {}
 }), 25000);
 server.listen(process.env.PORT || 3000, () => console.log('SHABAH FOOTBALL http://localhost:' + (process.env.PORT || 3000)));
+
+// ---- إبقاء الخدمة صاحية: Render بينيّم الخدمة المجانية بعد 15 دقيقة من غير زيارات،
+// فالسيرفر بيزور رابطه العام كل 10 دقايق (ده بيحسب زيارة واردة) - ومش بيعمل حاجة لو الخدمة نايمة أصلاً
+const SELF_URL = process.env.KEEPALIVE_URL || 'https://shabah-football.onrender.com/health';
+if (process.env.KEEPALIVE !== '0') {
+  const lib = SELF_URL.indexOf('https:') === 0 ? require('https') : require('http');
+  const ping = () => { try { lib.get(SELF_URL, r => { r.resume(); }).on('error', () => {}); } catch (e) {} };
+  setTimeout(ping, 60 * 1000);
+  setInterval(ping, 10 * 60 * 1000).unref();
+}
