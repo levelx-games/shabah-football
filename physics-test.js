@@ -1,38 +1,29 @@
-const { CANNON, createWorld, drivePlayer } = require('./physics');
-const ph = createWorld();
-const dt = 1 / 60;
-
-// 1) bounce: drop from 3m, ball should bounce back up (restitution .52)
-ph.ball.position.set(0, 3, 0);
-let maxAfter = 0, hitGround = false;
-for (let i = 0; i < 240; i++) {
-  ph.world.step(dt);
-  if (ph.ball.position.y < 0.4) hitGround = true;
-  if (hitGround) maxAfter = Math.max(maxAfter, ph.ball.position.y);
-}
-console.log('bounce peak after drop:', maxAfter.toFixed(2), '(expect ~1.0-1.4)');
-
-// 2) rolling friction: flat kick along x should slow down and stop
-ph.ball.position.set(-20, 0.35, 0); ph.ball.velocity.set(12, 0, 0); ph.ball.angularVelocity.set(0, 0, -12);
-for (let i = 0; i < 60 * 6; i++) ph.world.step(dt);
-console.log('roll speed after 6s:', Math.hypot(ph.ball.velocity.x, ph.ball.velocity.z).toFixed(2), 'x=', ph.ball.position.x.toFixed(1));
-
-// 3) spin curve: ball with side spin should bend in the air
-ph.ball.position.set(0, 1.2, 0); ph.ball.velocity.set(22, 3, 0); ph.ball.angularVelocity.set(0, 0, 0); ph.ball.angularVelocity.y = 40;
-let zDrift = 0;
-for (let i = 0; i < 40; i++) { ph.world.step(dt); zDrift = ph.ball.position.z; }
-console.log('side spin drift z:', zDrift.toFixed(2));
-
-// 4) player weight + pushing: two players driven into each other
-const [p0, p1] = ph.players;
-p0.position.set(-1.2, .85, 0); p1.position.set(1.2, .85, 0);
-p0.velocity.set(0, 0, 0); p1.velocity.set(0, 0, 0);
-let minDist = 99;
-for (let i = 0; i < 120; i++) {
-  drivePlayer(p0, 6.3, 0, 6.3, 24);
-  drivePlayer(p1, 0, 0, 6.3, 24);
-  ph.world.step(dt);
-  minDist = Math.min(minDist, p0.position.distanceTo(p1.position));
-}
-console.log('closest player distance:', minDist.toFixed(2), '(must stay >= ~0.6, they cannot overlap)');
-console.log('p0 moved to x=', p0.position.x.toFixed(2), 'p1 pushed to x=', p1.position.x.toFixed(2));
+const {createWorld,drivePlayer,magnus}=require('./physics');
+const ph=createWorld(); ph.keepers.forEach((k,i)=>k.position.set(i?40:-40,1.1,0));
+const dt=1/60;
+// 1 bounce
+ph.ball.position.set(0,3,0); ph.ball.velocity.set(0,0,0); ph.ball.angularVelocity.set(0,0,0);
+let peak=0,hit=false;
+for(let i=0;i<300;i++){ph.world.step(dt);if(ph.ball.position.y<0.45)hit=true;if(hit)peak=Math.max(peak,ph.ball.position.y)}
+console.log('bounce peak',peak.toFixed(2),'(want 1.0-1.4)');
+// 2 roll then stop
+ph.ball.position.set(-20,0.35,10);ph.ball.velocity.set(12,0,0);ph.ball.angularVelocity.set(0,0,-12);
+for(let i=0;i<360;i++)ph.world.step(dt);
+console.log('roll 6s: v=',Math.hypot(ph.ball.velocity.x,ph.ball.velocity.z).toFixed(2),'x=',ph.ball.position.x.toFixed(1));
+// 3 magnus curve: right-foot shot with side spin should bend
+ph.ball.position.set(0,1.0,20);ph.ball.velocity.set(22,4,0);ph.ball.angularVelocity.set(0,60,0);
+let z=20;
+for(let i=0;i<50;i++){magnus(ph.ball,0.0009);ph.world.step(dt);}
+console.log('curve drift z',(ph.ball.position.z-20).toFixed(2),'(want >0.3)');
+// 4 players cannot overlap
+const [p0,p1]=ph.players;p0.position.set(-1.2,.85,0);p1.position.set(1.2,.85,0);p0.velocity.set(0,0,0);p1.velocity.set(0,0,0);
+let minD=99;
+for(let i=0;i<150;i++){drivePlayer(p0,6.3,0,6.3);drivePlayer(p1,0,0,6.3);ph.world.step(dt);
+ minD=Math.min(minD,Math.hypot(p0.position.x-p1.position.x,p0.position.z-p1.position.z))}
+console.log('closest',minD.toFixed(2),'(>=0.60) p0 x=',p0.position.x.toFixed(2),'p1 x=',p1.position.x.toFixed(2));
+// 5 player pushes the ball
+ph.ball.position.set(0,0.35,-6);ph.ball.velocity.set(0,0,0);ph.ball.angularVelocity.set(0,0,0);
+p0.position.set(0,.85,-9);p0.velocity.set(0,0,0);
+for(let i=0;i<120;i++){drivePlayer(p0,0,6.3,6.3);ph.world.step(dt)}
+console.log('ball pushed to z=',ph.ball.position.z.toFixed(2),'v=',Math.hypot(ph.ball.velocity.x,ph.ball.velocity.z).toFixed(2),'(want ball moved forward)');
+console.log('player y stays',p0.position.y.toFixed(2));
